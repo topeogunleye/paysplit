@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { clearWelcome, hasWelcome } from '@/auth/welcome'
 import { ArrowRight, CalendarClock, Check, Copy, Play, ShieldAlert, Split, Wallet, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCashFlow, useDashboard, useTransactions } from '@/api/hooks'
@@ -20,13 +21,13 @@ const CashFlowChart = lazy(() => import('./CashFlowChart'))
 
 export default function DashboardPage() {
   const q = useDashboard()
-  const location = useLocation()
   const navigate = useNavigate()
-  const [welcome, setWelcome] = useState(!!(location.state as { welcome?: boolean } | null)?.welcome)
+  const [welcome, setWelcome] = useState(hasWelcome)
 
   function closeWelcome(to?: string) {
+    clearWelcome()
     setWelcome(false)
-    navigate(to ?? '.', { replace: !to, state: null })
+    if (to) navigate(to)
   }
 
   return (

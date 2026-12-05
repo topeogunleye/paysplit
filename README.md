@@ -3,6 +3,7 @@
 PaySplit automatically routes an incoming salary into savings wallets and transfers to the people you support, using rules you define. This repository is the **web app**: a React single-page app built against the provided PaySplit API (OpenAPI + hosted sandbox).
 
 > Live demo: _add your deployment URL here_ · API: `https://paysplit-be-dev-14573850302.europe-west1.run.app/docs`
+> Demo video: [`demo/paysplit-demo.mp4`](demo/paysplit-demo.mp4) (3:35, captioned walkthrough; narration script in [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md))
 
 ## What's in it
 

@@ -9,6 +9,7 @@ import { authApi } from '@/api/endpoints'
 import { errorMessage, isApiError } from '@/api/client'
 import { qk } from '@/api/hooks'
 import { startSession } from '@/auth/session'
+import { markWelcome } from '@/auth/welcome'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button } from '@/components/ui/Button'
 import { PasswordField, TextField } from '@/components/ui/Field'
@@ -181,8 +182,9 @@ function PasswordStep({ token, onExpired }: { token: string; onExpired: () => vo
         try {
           const res = await authApi.setPassword(token, v)
           qc.setQueryData(qk.me, { user: res.user, onboarding: res.onboarding })
+          markWelcome()
           startSession(res.accessToken, { persist: false, expiresIn: res.expiresIn })
-          navigate('/', { replace: true, state: { welcome: true } })
+          navigate('/', { replace: true })
         } catch (err) {
           if (isApiError(err) && err.status === 401) {
             toast.error('Your verification expired. Enter a new code to continue.')
