@@ -1,0 +1,123 @@
+import { useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { Download, Printer, X } from 'lucide-react'
+import { toast } from 'sonner'
+import { errorMessage, isApiError } from '@/api/client'
+import { transactionsApi } from '@/api/endpoints'
+import { useTransactions } from '@/api/hooks'
+import type { TxFilters } from '@/api/types'
+import { Button } from '@/components/ui/Button'
+import { Card } from '@/components/ui/Card'
+import { SelectField, TextField } from '@/components/ui/Field'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { Pagination } from '@/components/ui/Pagination'
+import { SearchInput } from '@/components/ui/SearchInput'
+import { Segmented } from '@/components/ui/Segmented'
+import { EmptyState, ErrorState, LoadingBlock } from '@/components/ui/States'
+import { saveBlob } from '@/lib/download'
+import { formatDate } from '@/lib/format'
+import { useDebounced } from '@/lib/useDebounced'
+import { TxList } from './TxList'
+
+type TypeFilter = NonNullable<TxFilters['type']>
+
+/** Filters live in the URL: shareable, survive refresh, and work with the back button. */
+export default function TransactionsPage() {
+  const [params, setParams] = useSearchParams()
+  const get = (k: string) => params.get(k) ?? ''
+  const [search, setSearch] = useState(get('search'))
+  const debounced = useDebounced(search)
+  const [exporting, setExporting] = useState(false)
+  const [generatedAt] = useState(() => new Date())
+
+  const filters: TxFilters = {
+    type: (get('type') || 'all') as TypeFilter,
+    direction: (get('direction') || 'all') as TxFilters['direction'],
+    status: (get('status') || undefined) as TxFilters['status'],
+    search: debounced || undefined,
+    from: get('from') || undefined,
+    to: get('to') || undefined,
+  }
+  const page = Number(get('page')) || 1
+  const q = useTransactions({ ...filters, page, limit: 15 })
+
+  function set(k: string, v: string) {
+    const next = new URLSearchParams(params)
+    if (v) next.set(k, v); else next.delete(k)
+    if (k !== 'page') next.delete('page')
+    setParams(next, { replace: true })
+  }
+  const hasFilters = ['direction', 'status', 'from', 'to'].some((k) => params.get(k)) || filters.type !== 'all' || !!debounced
+  const dateError = filters.from && filters.to && filters.from > filters.to ? 'The start date must be before the end date.' : undefined
+
+  async function exportCsv() {
+    setExporting(true)
+    try {
+      const blob = await transactionsApi.exportCsv(filters)
+      saveBlob(blob, `paysplit-statement-${new Date().toISOString().slice(0, 10)}.csv`)
+      toast.success('Statement downloaded')
+    } catch (err) {
+      toast.error(isApiError(err) && err.status === 429 ? 'You’ve exported a few times in a row. Wait a minute and try again.' : errorMessage(err))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  return (
+    <>
+      <PageHeader title="Transactions" description="Every salary payment, split and transfer, with receipts."
+        actions={<div className="no-print flex gap-2">
+          <Button variant="secondary" onClick={() => window.print()}><Printer className="size-4" aria-hidden /> PDF statement</Button>
+          <Button variant="secondary" onClick={exportCsv} loading={exporting}><Download className="size-4" aria-hidden /> Export CSV</Button>
+        </div>} />
+
+      <p className="mb-4 hidden text-sm print:block">
+        Statement{filters.from || filters.to ? ` · ${formatDate(filters.from)} – ${formatDate(filters.to ?? generatedAt)}` : ''} · generated {formatDate(generatedAt)}
+      </p>
+
+      <Card>
+        <div className="no-print space-y-4 px-5 pt-5">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <Segmented label="Transaction type" value={filters.type!} onChange={(v) => set('type', v === 'all' ? '' : v)}
+              options={[{ value: 'all', label: 'All' }, { value: 'salary', label: 'Salary' }, { value: 'wallet', label: 'Wallet' }, { value: 'beneficiary', label: 'Beneficiary' }]} />
+            <SearchInput label="Search transactions" placeholder="Search reference or name" value={search}
+              onChange={(v) => { setSearch(v); set('search', v) }} />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <SelectField label="Direction" value={filters.direction} onChange={(e) => set('direction', e.target.value === 'all' ? '' : e.target.value)}>
+              <option value="all">Money in & out</option><option value="in">Money in</option><option value="out">Money out</option>
+            </SelectField>
+            <SelectField label="Status" value={filters.status ?? ''} onChange={(e) => set('status', e.target.value)}>
+              <option value="">Any status</option><option value="success">Successful</option><option value="pending">Pending</option>
+              <option value="failed">Failed</option><option value="reversed">Reversed</option>
+            </SelectField>
+            <TextField label="From" type="date" value={get('from')} max={get('to') || undefined} onChange={(e) => set('from', e.target.value)} />
+            <TextField label="To" type="date" value={get('to')} min={get('from') || undefined} onChange={(e) => set('to', e.target.value)} error={dateError} />
+          </div>
+          {hasFilters && (
+            <Button variant="ghost" size="sm" onClick={() => { setSearch(''); setParams({}, { replace: true }) }}>
+              <X className="size-4" aria-hidden /> Clear filters
+            </Button>
+          )}
+        </div>
+        <div className="mt-4">
+          {dateError ? <EmptyState title="Check your dates" description={dateError} />
+            : q.isPending ? <LoadingBlock label="Loading transactions" rows={5} />
+            : q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} />
+            : q.data.data.length === 0 ? (
+              hasFilters ? <EmptyState title="No transactions match" description="Try widening the dates or clearing filters." />
+                : <EmptyState title="No transactions yet" description="When your salary arrives and is split, every movement shows up here." />
+            ) : (
+              <div aria-busy={q.isFetching}>
+                <p className="sr-only" aria-live="polite">{q.data.pagination.total} transactions found</p>
+                <TxList items={q.data.data} />
+                <div className="no-print">
+                  <Pagination page={page} pages={q.data.pagination.pages} total={q.data.pagination.total} onPage={(p) => set('page', String(p))} label="transactions" />
+                </div>
+              </div>
+            )}
+        </div>
+      </Card>
+    </>
+  )
+}

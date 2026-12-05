@@ -1,0 +1,52 @@
+import { forwardRef, type ButtonHTMLAttributes } from 'react'
+import { Loader2 } from 'lucide-react'
+import { cn } from '@/lib/cn'
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'
+type Size = 'sm' | 'md' | 'lg'
+
+const variants: Record<Variant, string> = {
+  primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-600/50',
+  secondary: 'bg-white text-ink-900 border border-ink-300 hover:bg-ink-50 disabled:text-ink-500',
+  ghost: 'text-ink-700 hover:bg-ink-100 disabled:text-ink-500',
+  danger: 'bg-danger-600 text-white hover:bg-danger-700 disabled:bg-danger-600/50',
+  link: 'text-brand-700 underline-offset-4 hover:underline p-0 h-auto',
+}
+// min 44px tall at md/lg for comfortable touch targets (WCAG 2.5.8 needs 24px; we go further).
+const sizes: Record<Size, string> = {
+  sm: 'h-9 px-3 text-sm gap-1.5',
+  md: 'h-11 px-4 text-sm gap-2',
+  lg: 'h-12 px-5 text-base gap-2',
+}
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: Variant
+  size?: Size
+  loading?: boolean
+  block?: boolean
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { variant = 'primary', size = 'md', loading, block, className, children, disabled, type = 'button', ...props },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={cn(
+        'inline-flex items-center justify-center rounded-lg font-semibold transition-colors disabled:cursor-not-allowed',
+        variant !== 'link' && sizes[size],
+        variants[variant],
+        block && 'w-full',
+        className,
+      )}
+      {...props}
+    >
+      {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
+      {children}
+    </button>
+  )
+})
