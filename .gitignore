@@ -27,3 +27,8 @@ dist-ssr
 .env
 .env.*
 !.env.example
+
+# raw demo recordings
+demo/recordings/
+test-results/
+playwright-report/

@@ -1,3 +1,4 @@
+import { focusFirstInvalid } from '@/lib/focusInvalid'
 import { useEffect, useId, useMemo } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -114,7 +115,7 @@ function RuleForm({ rule, preset, onDone }: { rule?: SplitRule; preset?: RulePre
   const destLoading = destType === 'wallet' ? wallets.isPending : beneficiaries.isPending
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-5">
+    <form noValidate onSubmit={handleSubmit(onSubmit, focusFirstInvalid)} className="space-y-5">
       {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
       <TextField label="Rule name" placeholder="e.g. Mum’s monthly support" required error={errors.name?.message} {...register('name')} />
 

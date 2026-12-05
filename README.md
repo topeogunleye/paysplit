@@ -110,7 +110,7 @@ React Hook Form + Zod. Errors are specific and say how to fix things ("Enter all
 
 ### Testing
 
-`npm test` runs 45 tests:
+`npm test` runs 47 tests:
 - **Money:** parsing, float-safety, formatting, percentages
 - **Allocation rules:** including the brief's 600,000 example and exact-100% edge cases
 - **API client:** error mapping, network failures, 401 handling, request shape
@@ -118,10 +118,38 @@ React Hook Form + Zod. Errors are specific and say how to fix things ("Enter all
 - **Open-redirect guard**
 - **Rule builder component tests:** over-allocation is blocked *without* a network call; the live preview; the exact request body sent
 
-Beyond the automated suite, every flow was exercised in a real browser (Playwright) against the hosted sandbox, along with axe scans at desktop and mobile widths.
+`npm test` also covers the focus fallback that moves keyboard users to the first invalid field they can reach.
+
+#### Browser tests (Playwright + axe)
+
+`npm run e2e` builds the app, serves it, and runs real-browser checks against the hosted sandbox API:
+
+- **Signed out (always run):** axe WCAG 2.2 AA scans of sign-in, sign-up and password reset; field errors with focus moved to the first invalid field; protected routes redirect to sign-in and keep `?next=`; not-found page.
+- **Signed in (run when `E2E_EMAIL` / `E2E_PASSWORD` are set):** axe scans of every screen, detail page and the rule dialog; the rule builder blocks over-allocation **without sending a request**; no horizontal overflow at 390 px; the mobile menu.
+
+The signed-in checks are read-only, so nothing moves money. They need a KYC-approved sandbox account with some data: sign up, use BVN `22222222222`, and add a wallet or two.
+
+```bash
+npx playwright install chromium   # first time only
+E2E_EMAIL=you@example.com E2E_PASSWORD='…' npm run e2e
+```
+
+Set `E2E_BASE_URL=https://your-deploy.example` to run against a deployed site instead of a local build.
+
+#### Re-recording the demo video
+
+`scripts/record-demo.cjs` recorded `demo/paysplit-demo.mp4`. It signs up a brand-new sandbox user through a disposable [mail.tm](https://mail.tm) inbox, passes KYC with sandbox data and Chromium's fake camera, then walks through every feature with on-screen captions:
+
+```bash
+VITE_ENABLE_SANDBOX_TOOLS=true npm run build && npx vite preview --port 4173 &
+npm run demo:record                      # writes a .webm to demo/recordings/
+ffmpeg -i demo/recordings/*.webm -c:v libx264 -pix_fmt yuv420p -crf 23 -movflags +faststart demo/paysplit-demo.mp4
+```
+
+`DEMO_PACE` (default `2`) scales how long each caption stays up.
 
 ## Known gaps / next steps
 
 - **Figma fidelity:** the Figma file wasn't accessible from the build environment, so layout and tokens follow the PRD and the API's screen hints. All tokens live in `src/index.css` `@theme`, so matching the Figma's exact palette, type and spacing is mostly a token change plus per-screen spacing tweaks.
 - **Admin console:** the API exposes `/admin/*`; not built in this timebox.
-- E2E tests in CI (the Playwright walkthrough is currently run manually against the sandbox), and an error-tracking hook (e.g. Sentry) in `RouteError`.
+- Running `npm run e2e` in CI (it needs a sandbox test account stored as a secret), and an error-tracking hook (e.g. Sentry) in `RouteError`.
