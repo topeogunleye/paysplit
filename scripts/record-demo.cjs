@@ -430,7 +430,7 @@ async function main() {
     await mainNav.getByRole('link', { name: 'Destination' }).click()
     await page.getByRole('link', { name: /Emergency fund/ }).first().click()
     await page.getByRole('heading', { level: 1, name: 'Emergency fund' }).waitFor()
-    await page.getByRole('button', { name: 'Move', exact: true }).waitFor()
+    await page.getByRole('button', { name: 'Move to Salary Account' }).waitFor()
     await cap('Wallet Detail: KPI cards, goal target progress bar, linked rule, and Move to Salary Account.', 1600)
     await page.getByRole('button', { name: 'Move to Salary Account' }).click()
     await type(page.getByRole('dialog').getByRole('textbox', { name: 'Amount' }), '10000')
