@@ -1,7 +1,9 @@
-import { defineConfig, devices } from '@playwright/test'
+import fs from 'fs'
+import { chromium, defineConfig, devices } from '@playwright/test'
 
 const PORT = Number(process.env.E2E_PORT ?? 4173)
 const BASE_URL = process.env.E2E_BASE_URL ?? `http://localhost:${PORT}`
+const browserChannel = process.env.PLAYWRIGHT_CHANNEL ?? (fs.existsSync(chromium.executablePath()) ? undefined : 'chrome')
 
 export default defineConfig({
   testDir: './e2e',
@@ -16,7 +18,7 @@ export default defineConfig({
     trace: 'off',
     viewport: { width: 1280, height: 900 },
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } }],
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], ...(browserChannel ? { channel: browserChannel } : {}), viewport: { width: 1280, height: 900 } } }],
   // Serves the production build. Skipped when E2E_BASE_URL points at a deployed site.
   webServer: process.env.E2E_BASE_URL
     ? undefined

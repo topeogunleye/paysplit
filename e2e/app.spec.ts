@@ -9,6 +9,7 @@ test.describe('signed in', () => {
   const routes = [
     '/',
     '/rules',
+    '/destinations',
     '/wallets',
     '/beneficiaries',
     '/transactions',
@@ -81,7 +82,7 @@ test.describe('signed in', () => {
 
   test('phone width: no horizontal overflow and the menu opens', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
-    for (const route of ['/', '/rules', '/wallets', '/transactions', '/settings']) {
+    for (const route of ['/', '/rules', '/destinations', '/wallets', '/transactions', '/settings']) {
       await test.step(route, async () => {
         await page.goto(route)
         await settle(page)

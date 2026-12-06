@@ -274,15 +274,20 @@ function NotificationStackCard({ verified }: { verified: boolean }) {
               : 'Welcome to Paysplit! Your next step is to complete identity verification.'}
         </p>
         {items.length > 1 && (
-          <div className="mt-3 flex justify-center gap-1.5" aria-label="Notification slides">
+          <div className="mt-2 flex justify-center gap-0.5" aria-label="Notification slides">
             {items.slice(0, 4).map((n, i) => (
               <button
                 key={n.id}
                 type="button"
                 onClick={() => setIdx(i)}
                 aria-label={`Show notification ${i + 1}`}
-                className={cn('h-1.5 rounded-full transition-all', i === idx ? 'w-5 bg-[#33a7f5]' : 'w-2 bg-white/30 hover:bg-white/50')}
-              />
+                className="grid size-6 place-items-center rounded-full"
+              >
+                <span
+                  aria-hidden
+                  className={cn('h-1.5 rounded-full transition-all', i === idx ? 'w-5 bg-[#33a7f5]' : 'w-2 bg-white/35 hover:bg-white/55')}
+                />
+              </button>
             ))}
           </div>
         )}

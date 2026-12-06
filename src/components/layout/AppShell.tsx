@@ -142,7 +142,7 @@ export function AppShell() {
                     <button
                       type="button"
                       onClick={() => { setDrawer(false); setConfirmOut(true) }}
-                      className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-danger-600 hover:bg-danger-50"
+                      className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-danger-700 hover:bg-danger-50"
                     >
                       <LogOut className="size-5" aria-hidden /> Sign out
                     </button>

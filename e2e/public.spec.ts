@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { expectNoA11yViolations, settle } from './helpers.ts'
 
-for (const path of ['/login', '/signup', '/forgot-password']) {
+for (const path of ['/', '/login', '/signup', '/forgot-password', '/admin/login']) {
   test(`${path} has no WCAG 2.2 AA violations`, async ({ page }) => {
     await page.goto(path)
     await settle(page)
