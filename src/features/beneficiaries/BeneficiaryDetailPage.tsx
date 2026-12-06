@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
-import { ArrowLeft, ArrowUpRight, Check, Copy, Download, Pause, Pencil, Play, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, Copy, Download, Eye, EyeOff, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { errorMessage } from '@/api/client'
 import { useBeneficiary, useBeneficiaryTx, useDeleteBeneficiary, useUpdateBeneficiary } from '@/api/hooks'
@@ -37,6 +37,7 @@ function Detail({ b, back }: { b: BeneficiaryDetail; back: React.ReactNode }) {
   const [edit, setEdit] = useState(params.get('edit') === '1')
   const [del, setDel] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [revealAcct, setRevealAcct] = useState(false)
   const update = useUpdateBeneficiary(b.id)
   const remove = useDeleteBeneficiary()
   const navigate = useNavigate()
@@ -98,28 +99,40 @@ function Detail({ b, back }: { b: BeneficiaryDetail; back: React.ReactNode }) {
           />
 
           <Card className="p-5">
-            <div className="flex items-start justify-between">
-              <div>
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-xs text-ink-500">Account Number:</p>
-                <p className="mt-0.5 text-2xl font-bold tracking-tight text-ink-900 tabular">{b.accountNumber}</p>
+                <p className="mt-0.5 text-2xl font-bold tracking-tight text-ink-900 tabular">
+                  {revealAcct ? b.accountNumber : b.maskedAccountNumber}
+                </p>
               </div>
-              <button
-                type="button"
-                aria-label="Copy account number"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(b.accountNumber)
-                    setCopied(true)
-                    toast.success('Account number copied')
-                    setTimeout(() => setCopied(false), 1800)
-                  } catch {
-                    toast.error('Could not copy account number')
-                  }
-                }}
-                className="grid size-8 place-items-center rounded-lg text-ink-600 hover:bg-ink-100"
-              >
-                {copied ? <Check className="size-4 text-success-700" aria-hidden /> : <Copy className="size-4" aria-hidden />}
-              </button>
+              <div className="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  aria-label={revealAcct ? 'Hide account number' : 'Reveal account number'}
+                  onClick={() => setRevealAcct((v) => !v)}
+                  className="grid size-8 place-items-center rounded-lg text-ink-600 hover:bg-ink-100"
+                >
+                  {revealAcct ? <EyeOff className="size-4" aria-hidden /> : <Eye className="size-4" aria-hidden />}
+                </button>
+                <button
+                  type="button"
+                  aria-label="Copy account number"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(b.accountNumber)
+                      setCopied(true)
+                      toast.success('Account number copied')
+                      setTimeout(() => setCopied(false), 1800)
+                    } catch {
+                      toast.error('Could not copy account number')
+                    }
+                  }}
+                  className="grid size-8 place-items-center rounded-lg text-ink-600 hover:bg-ink-100"
+                >
+                  {copied ? <Check className="size-4 text-success-700" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+                </button>
+              </div>
             </div>
             <dl className="mt-4 space-y-3 border-t border-ink-150 pt-4 text-sm">
               <div><dt className="text-xs text-ink-500">Account Name:</dt><dd className="font-semibold text-ink-900">{name}</dd></div>

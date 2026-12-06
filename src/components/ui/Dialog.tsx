@@ -44,13 +44,14 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   )
 }
 
-export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel = 'Confirm', tone = 'danger', loading, onConfirm, children }: {
+export function ConfirmDialog({ open, onOpenChange, title, description, confirmLabel = 'Confirm', tone = 'danger', size = 'sm', loading, onConfirm, children }: {
   open: boolean
   onOpenChange: (o: boolean) => void
   title: string
   description?: ReactNode
   confirmLabel?: string
   tone?: 'danger' | 'primary'
+  size?: 'sm' | 'md' | 'lg'
   loading?: boolean
   onConfirm: () => void
   children?: ReactNode
@@ -61,7 +62,7 @@ export function ConfirmDialog({ open, onOpenChange, title, description, confirmL
       onOpenChange={onOpenChange}
       title={title}
       description={description}
-      size="sm"
+      size={size}
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={loading}>Cancel</Button>

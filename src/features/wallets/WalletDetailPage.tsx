@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { ArrowDownLeft, ArrowLeft, ArrowUpRight, ChevronRight, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { errorMessage, isApiError } from '@/api/client'
-import { useDashboard, useDeleteWallet, useMoveFromWallet, useWallet, useWalletTx } from '@/api/hooks'
+import { useDashboard, useDeleteWallet, useMoveFromWallet, useSalaryAccount, useWallet, useWalletTx } from '@/api/hooks'
 import type { Transaction, WalletDetail } from '@/api/types'
 import { Badge, StatusBadge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -56,7 +56,7 @@ function Detail({ w, back }: { w: WalletDetail; back: React.ReactNode }) {
               <Pencil className="size-4" aria-hidden /> Edit Wallet
             </Button>
             <Button onClick={() => setMove(true)} disabled={!verified || w.stats.availableBalance <= 0}>
-              <RefreshCw className="size-4" aria-hidden /> Move
+              <RefreshCw className="size-4" aria-hidden /> Move to Salary Account
             </Button>
             <Button variant="secondary" onClick={() => setDel(true)} aria-label="Delete wallet">
               <Trash2 className="size-4 text-danger-600" aria-hidden />
@@ -213,7 +213,13 @@ function MoveDialog({ open, onOpenChange, w }: { open: boolean; onOpenChange: (o
   const [amount, setAmount] = useState('')
   const [error, setError] = useState<string>()
   const move = useMoveFromWallet(w.id)
+  const salaryAcct = useSalaryAccount()
   const max = w.stats.availableBalance
+  const parsedKobo = parseNairaToKobo(amount)
+  const acct = salaryAcct.data
+  const destLabel = acct?.accountNumber
+    ? `${acct.bankName ?? 'Salary Account'} · ${acct.accountNumber}`
+    : 'Dedicated Salary Account'
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -236,7 +242,7 @@ function MoveDialog({ open, onOpenChange, w }: { open: boolean; onOpenChange: (o
       onOpenChange={onOpenChange}
       title="Move to salary account"
       size="sm"
-      description={`From ${w.name}. Available: ${formatMoney(max)}`}
+      description="Internal transfer back to your dedicated salary account."
       footer={
         <>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
@@ -244,9 +250,28 @@ function MoveDialog({ open, onOpenChange, w }: { open: boolean; onOpenChange: (o
         </>
       }
     >
-      <form id="move-form" noValidate onSubmit={submit} className="space-y-3">
+      <form id="move-form" noValidate onSubmit={submit} className="space-y-4">
+        <dl className="divide-y divide-ink-150 rounded-xl border border-ink-150 bg-[#fbfbfb] px-3.5 text-xs">
+          <div className="flex justify-between gap-3 py-2">
+            <dt className="text-ink-500">From wallet</dt>
+            <dd className="font-semibold text-ink-900">{w.name} ({formatMoney(max)})</dd>
+          </div>
+          <div className="flex justify-between gap-3 py-2">
+            <dt className="text-ink-500">To destination</dt>
+            <dd className="text-right font-semibold text-ink-900">{destLabel}</dd>
+          </div>
+          <div className="flex justify-between gap-3 py-2">
+            <dt className="text-ink-500">Applicable fee</dt>
+            <dd className="font-semibold text-success-700">₦0.00</dd>
+          </div>
+        </dl>
         <MoneyField label="Amount" value={amount} onChange={setAmount} error={error} autoFocus />
-        <Button variant="link" onClick={() => setAmount(groupDigits(koboToInput(max)))}>Move everything ({formatMoney(max)})</Button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Button variant="link" onClick={() => setAmount(groupDigits(koboToInput(max)))}>Move everything ({formatMoney(max)})</Button>
+          {parsedKobo != null && parsedKobo >= 100 && parsedKobo <= max && (
+            <span className="text-xs text-ink-500 tabular">Wallet after: {formatMoney(max - parsedKobo)}</span>
+          )}
+        </div>
       </form>
     </Dialog>
   )
