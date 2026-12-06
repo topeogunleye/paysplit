@@ -1,24 +1,25 @@
 # PaySplit Web
 
-PaySplit automatically routes an incoming salary into savings wallets and transfers to the people you support, using rules you define. This repository is the **web app**: a React single-page app built against the provided PaySplit API (OpenAPI + hosted sandbox).
+PaySplit automatically routes an incoming salary into savings wallets and transfers to the people you support, using rules you define. This repository is the **web app**: a React single-page app built to match the PaySplit Figma designs against the provided PaySplit API (OpenAPI + hosted sandbox).
 
 > Live demo: [https://paysplit-web.vercel.app](https://paysplit-web.vercel.app) · API: `https://paysplit-be-dev-14573850302.europe-west1.run.app/docs`
-> Demo video: [`demo/paysplit-demo.mp4`](demo/paysplit-demo.mp4) (3:35, captioned walkthrough; narration script in [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md))
+> Demo video: [`demo/paysplit-demo.mp4`](demo/paysplit-demo.mp4) (3:22, captioned walkthrough; narration script in [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md))
+> Tool choices: [`docs/TOOL-CHOICES.md`](docs/TOOL-CHOICES.md) (frameworks, state, styling, accessibility, testing, hosting)
 
 ## What's in it
 
 | Area | What you can do |
 |---|---|
-| **Auth** | Sign up (details → 6‑digit email code → password), sign in with "remember me", forgot/reset password, change password, sign out everywhere |
-| **KYC** | Country + phone → BVN/NIN (Nigeria) or passport/driver's licence upload (international) → selfie liveness via camera (with upload fallback). Resumes at the right step; shows attempts left, failures and lock-outs |
-| **Dashboard** | Salary-account balance, split allocation, wallets total, next expected split (never claims a split ran just because the date passed), this month's partition, recent activity, 9‑month cash-flow chart, setup checklist, verification banner, **Run now** |
-| **Split rules** | Create/edit by **percentage or fixed ₦**, priority, active/paused. Live preview of what each rule takes and what stays behind; **over-allocation is blocked in the form** before any request; server errors map to the right field. Pause/resume is optimistic. Split history with per-run detail and skipped rules |
-| **Wallets** | Create with category, colour and optional target ("Save & create split rule" jumps straight into a preset rule), target progress, move money back to the salary account, all-wallet activity, delete (guarded when not empty) |
-| **Beneficiaries** | Searchable bank picker (500+ banks), account name resolved on the 10th digit, pause/resume, edit, delete, transfer history |
-| **Transactions** | Filter by type, direction, status, date range and search (all in the URL), per-transaction receipt, **CSV statement export**, print-to-PDF statement and receipts |
-| **Notifications** | Feed with unread filter, mark one/all read, deep-links to the related split/transaction; bell badge polls every 60s |
-| **Settings** | Profile + photo, salary income source & payday, security, notification preferences per channel |
-| **Salary account** | Account numbers with copy/share, BVN/NIN top-up when the bank needs it, sandbox salary simulation |
+| **Landing & Auth** | Dark hero Landing Page (`/`), modal auth overlays (`/login`, `/signup`, `/forgot-password`) with inline field focus on error, 6‑digit email OTP verification, live password rules checklist, "remember me" (30‑day persistence), change password, sign out everywhere |
+| **KYC** | Stepper flow (`Profile Basics` → `Identity Verification` → `Biometrics Liveness`): BVN/NIN (Nigeria) or passport/driver's licence upload (international) → selfie capture via camera (with upload fallback) → **Identity Approved** confirmation. Resumes at the right step; shows attempts left, failures and lock-outs |
+| **Dashboard** | Dark hero welcome banner, stacked notification preview, salary-account balance (with hide toggle), KPI summary cards (split allocation, wallets total, next expected split — never claims a split ran just because the date passed), Cash Flow bar chart, Salary Partition donut, recent activity ledger, wallet previews, guided onboarding banner & checklist, **Simulate salary** (sandbox) |
+| **Split rules** | Create/edit by **percentage or fixed ₦**, priority, active/paused. Segmented allocation bar & Spend Account Remainder, live preview of what each rule takes and what stays behind; **over-allocation is blocked in the form** before any request; server errors map to the right field. Pause/resume is optimistic. **Run now** & per-run split history with skipped-rule reasons |
+| **Destinations (Wallets & Beneficiaries)** | Unified `/destinations` hub (`Wallets \| Beneficiary` toggle). **Wallets**: pastel goal cards, optional target ("Save & create split rule" jumps straight into a preset rule), target progress, move money back to salary account, all-wallet activity, guarded delete. **Beneficiaries**: searchable bank picker (500+ banks), account name auto-resolved on the 10th digit, pause/resume, edit, delete, transfer history |
+| **Transactions** | Filter by type, direction, status, date range and search (synced in the URL), quick **Transaction Details** receipt modal & full receipt page, **CSV statement export**, print-to-PDF statement and receipts |
+| **Notifications** | Unread feed, mark one/all read, deep-links to related split runs/transactions/KYC; header bell badge polls every 60s |
+| **Profile & Settings** | Two-column profile card, dedicated salary account details, personal details, salary income source & payday, per-channel notification preferences, password change & sign-out all devices |
+| **Salary account** | Virtual account numbers with copy/share, BVN/NIN top-up when required, sandbox **Simulate salary** trigger |
+| **Admin console (`/admin/*`)** | Isolated `/admin/login` session (`adminSession.ts`), Overview KPIs, Recent Users & Salary Payments ledger (`/admin/salary-payments`), Manage Users roster + 5-tab User Detail view (`Transactions`, `Split`, `Wallets`, `Beneficiary`, `Profile & Verification`), and Admin Settings wired to `/api/v1/admin/*` |
 
 ## Quick start
 
@@ -30,37 +31,45 @@ cp .env.example .env    # optional — defaults already point at the hosted sand
 npm run dev             # http://localhost:5173
 ```
 
-| Script | |
+| Script | Purpose |
 |---|---|
-| `npm run dev` | Dev server with HMR |
-| `npm run build` | Type-check and production build to `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm test` | Unit + component tests (Vitest) |
-| `npm run check` | Type-check, lint and test — run before pushing |
+| `npm run dev` | Vite dev server with HMR |
+| `npm run build` | Type-check (`tsc -b`) and production bundle to `dist/` |
+| `npm run preview` | Serve the production build locally (`http://localhost:4173`) |
+| `npm test` | Unit & component tests (Vitest) |
+| `npm run check` | Type-check, `oxlint`, and Vitest — run before pushing |
+| `npm run e2e` | Playwright + `@axe-core/playwright` browser & WCAG 2.2 AA suite |
+| `npm run e2e:typecheck` | Type-check Playwright E2E specs |
+| `npm run demo:record` | Record captioned end-to-end Playwright walkthrough & transcode `.mp4` via `ffmpeg` |
+| `npm run demo:transcode` | Re-encode latest recording in `demo/recordings/` to `demo/paysplit-demo.mp4` |
 
 ### Environment
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `VITE_API_BASE_URL` | hosted sandbox `/api/v1` | API base URL |
-| `VITE_ENABLE_SANDBOX_TOOLS` | `true` | Shows "Simulate salary" (uses the sandbox-only `simulate-credit` endpoint). Set `false` for a production-like build |
+| `VITE_ENABLE_SANDBOX_TOOLS` | `true` | Shows **Simulate salary** (uses the sandbox-only `simulate-credit` endpoint). Set `false` for a production-like build |
 
-No secrets are needed or used by the client.
+No secrets are needed or stored by the client.
 
 ### Trying it end to end in the sandbox
 
-1. Sign up with a real inbox (you need the 6‑digit code).
-2. KYC: choose Nigeria, any valid mobile number, BVN `22222222222` (Dojah sandbox), then any clear selfie.
-3. Settings → Salary income: e.g. ₦600,000, payday 28th.
-4. Create a wallet and a rule; add a beneficiary (Access Bank `1234567890` resolves in the sandbox).
-5. Dashboard → **Simulate salary**. The salary arrives, your rules run automatically, and you'll see the split, transactions, receipts and notifications.
+1. Open `/` and click **Get Started** (or visit `/signup`) with an accessible inbox to receive the 6‑digit email verification code.
+2. Complete KYC (`/kyc`): choose Nigeria, a valid mobile number, Dojah sandbox BVN `22222222222`, and a selfie.
+3. Open **Profile & Setting** (`/settings?tab=salary`): set employer, monthly salary (e.g. `₦600,000`), and payday (e.g. `28th`).
+4. Open **Destination** (`/destinations`): create savings wallets + split rules (e.g. `10%` to Emergency fund, `₦200,000` fixed to House rent) and add a beneficiary (Access Bank `1234567890` resolves in the sandbox). Try exceeding remaining salary to see client-side over-allocation blocking.
+5. Return to **Dashboard** (`/`) and click **Simulate salary** to run automatic splits and inspect results in Transactions, Receipts, Notifications, and Wallet details.
 
-## Deploying
+## Tool choices overview
 
-Static hosting — any free host works.
+See the full breakdown in **[`docs/TOOL-CHOICES.md`](docs/TOOL-CHOICES.md)**. In short:
 
-- **Vercel**: import the repo; framework "Vite". `vercel.json` adds SPA routing, long-lived caching for hashed assets and security headers.
-- **Netlify**: `netlify.toml` does the same.
+- **React 19 + TypeScript (strict) + Vite 8 + React Router 8:** Data router with lazy-loaded route chunks, crash boundaries, and separate user/admin route guards (`RootEntry`, `RequireAuth`, `RequireAdmin`).
+- **TanStack Query 5:** All API server state (caching, hierarchical keys, `keepPreviousData`, optimistic updates on rule pause/resume and notification preferences) paired with lightweight `useSyncExternalStore` session stores (`session.ts` & `adminSession.ts`), eliminating extra global state libraries.
+- **React Hook Form + Zod 4:** Uncontrolled form performance, live schema checks, focus-on-first-invalid-field helpers, and `Controller` wrappers for 6-digit OTP, grouped-digit kobo currency inputs, and bank comboboxes.
+- **Tailwind CSS 4 + Radix UI + Recharts + Lucide:** Design tokens in `src/index.css` (`@theme`), accessible headless dialogs/menus/switches/popovers, lazy-loaded Recharts visuals + custom SVG Partition donut, and `sonner` live-region toasts.
+- **Vitest + Testing Library + Playwright + `@axe-core/playwright` + `oxlint`:** Fast unit/component coverage for kobo arithmetic and over-allocation math plus automated live-browser WCAG 2.2 AA auditing.
+- **Vercel (with Netlify fallback config):** Zero-config static hosting with SPA rewrites, long-lived hashed asset caching, and strict CSP/security headers (`vercel.json`).
 
 ## Approach
 
@@ -68,88 +77,66 @@ Static hosting — any free host works.
 
 ```
 src/
-  api/          client.ts (fetch wrapper, errors) · endpoints.ts (typed calls) · hooks.ts (React Query) · types.ts
-  auth/         session store, route guards, safe redirects, sign-out
-  components/   ui/ (design-system primitives) · layout/ (app shell, auth layout)
-  features/     one folder per screen area: auth, kyc, dashboard, rules, wallets, beneficiaries,
-                transactions, notifications, settings, account
-  lib/          money, formatting, validation, small hooks
+  api/          client.ts · endpoints.ts · hooks.ts · admin.ts · types.ts (+ tests)
+  auth/         session.ts · adminSession.ts · guards.tsx · safeNext.ts · welcome.ts (+ tests)
+  components/   ui/ (design-system primitives) · layout/ (AppShell, AdminShell, AuthLayout, Logo)
+  features/     account · admin · auth (incl. LandingPage) · beneficiaries · dashboard
+                destinations · kyc · notifications · rules · settings · transactions · wallets
+  lib/          money.ts · format.ts · validation.ts · focusInvalid.ts · walletTheme.ts
 ```
 
-- **Server state vs UI state.** Everything from the API lives in TanStack Query, never copied into component state. Query keys are hierarchical (`['wallets', 'detail', id]`), so one invalidation refreshes lists, details and summaries. A single `invalidateMoney()` runs after anything that moves or reshapes money, which keeps the dashboard, rules summary, wallets and history consistent. Local UI state is limited to what's on screen (dialogs, form inputs). Filters that matter, such as on the transactions page, live in the URL.
-- **One request layer.** `request()` adds the bearer token, a 20s timeout and cancellation, and turns every failure (HTTP, validation arrays, network, timeout) into one `ApiError { status, code, message }`. Screens branch on the API's stable `code`s (`ALLOCATION_EXCEEDS_SALARY`, `WALLET_NOT_EMPTY`, `KYC_REQUIRED`…) to put the message on the right field.
-- **Retries that make sense.** Queries retry network errors and 5xx with backoff, never 4xx. Mutations never auto-retry: moving money twice is worse than asking the user.
-- **Every screen has four states.** Skeleton/`role=status` loading, purpose-written empty states with a next action, `ErrorState` with retry (and an offline variant), and toasts or inline confirmation for success.
-- **Route-level code splitting.** Each screen is its own chunk, and the charts library (the heaviest dependency) loads only when the dashboard chart renders.
+- **Figma visual alignment & contrast:** Implements Figma's `#33A7F5` (`Blue 500`) identity across icons, accents, logo mark, underline tabs, and chart bars while pairing light-surface text links and white-text button fills with accessible blues (`#1B77B5` / `#1F6493`) so WCAG 2.2 AA contrast passes everywhere.
+- **Server state vs UI state:** API data stays in TanStack Query; `invalidateMoney()` refreshes dashboard metrics, allocation bars, wallets, and transaction history together after money movements. URL search params preserve transaction filters and destination tabs across reloads.
+- **One request layer & safe retries:** `request()` injects bearer tokens, enforces a 20s timeout, and normalizes HTTP/network failures into `ApiError { status, code, message }` so screens bind field-level errors cleanly. Queries retry transient 5xx/network errors; mutations never auto-retry.
+- **Isolated Admin Console:** `/admin/*` uses an independent session key (`paysplit.admin.session`) and `adminRequest` wrapper so admin 401 expiry never disrupts a user session and vice versa.
 
 ### Money correctness
 
-- Amounts are **integer kobo** end to end, as the API expects. User input is parsed **from the string** straight into kobo (`"1,500,000.50"` → `150000050`), so `parseFloat`'s `1.15 * 100 = 114.999…` can't happen.
-- Percentage rules are computed in hundredths of a percent and floored to the kobo, matching the server, so the UI never shows more than will be allocated.
-- The rule form checks **total allocation of active rules against the salary** before submitting, and says by how much it's over and how much is left. Paused rules don't count. The server's own validation stays authoritative, and its errors land on the same field.
-- Currency is formatted with `Intl.NumberFormat('en-NG', NGN)`. Signed amounts use a real minus sign and are also labelled "money in/out" for screen readers.
-
-### Forms & validation
-
-React Hook Form + Zod. Errors are specific and say how to fix things ("Enter all 11 digits", "This would allocate ₦60,000.00 more than your salary. You have ₦440,000.00 left to allocate."). The password checklist updates live. On submit, focus goes to the first invalid field. Every field is wired with `aria-invalid` / `aria-describedby`.
+- Amounts are stored and transmitted as **integer kobo**. User input parses straight from text strings (`"1,500,000.50"` → `150000050`), eliminating floating-point drift.
+- Percentage rules compute in hundredths of a percent and floor to kobo to match server math.
+- Active split rules sum against the monthly salary baseline before submission; paused rules are excluded, and over-allocations report both the excess amount and remaining unallocated salary without firing a failing POST.
+- Currency uses `Intl.NumberFormat('en-NG')` with explicit Naira formatting and screen-reader sign labelling.
 
 ### Accessibility (WCAG 2.2 AA)
 
-- Every screen and dialog passes **axe-core with zero violations** for the WCAG 2.0/2.1/2.2 A and AA rules (checked against the live sandbox with real data).
-- Keyboard: skip link, visible focus everywhere, Radix dialogs/menus (focus trap, Esc, focus restore), arrow-key radio groups and tabs, ARIA 1.2 combobox for banks.
-- Focus moves to the new page's `<h1>` on navigation.
-- Status is never colour-only. Charts come with a hidden data table. Contrast pairs are chosen to meet 4.5:1. `prefers-reduced-motion` is respected. Touch targets are 36–44px.
+- Verified with `@axe-core/playwright` (`0` WCAG 2.0/2.1/2.2 A & AA violations) across all `5` public routes and all `13` authenticated app screens, dialogs, detail views, and `390×844` mobile layouts.
+- Skip link, `<h1>` focus management on route changes, Radix focus traps/Escape handling, arrow-key navigation in segmented controls and comboboxes, hidden chart data tables, `>= 24×24px` interactive tap targets, and `inert` backdrop handling behind modals.
 
 ### Security on the client
 
-- **Tokens:** the API issues a bearer JWT (no refresh token, no cookie option). Without "remember me" it's kept in `sessionStorage` (gone when the tab closes). With it, `localStorage`, because the user asked for 30 days. The JWT `exp` is honoured: an expired token is never sent and a timer ends the session when it lapses. Any authenticated 401 ends the session. Sign-out clears the token and the whole query cache in every tab. The signup setup token stays in memory only.
-- **Rendering:** no `dangerouslySetInnerHTML` anywhere. API content (names, notification bodies) is rendered as text.
-- **Redirects:** `?next=` only accepts same-origin relative paths (tested).
-- **Headers:** a strict CSP (`script-src 'self'`, `connect-src` limited to the API, `frame-ancestors 'none'`), `nosniff`, `X-Frame-Options`, a Permissions-Policy that allows only the camera for liveness, and HSTS. The app has been verified to run under this CSP with no violations.
-- PII: BVN/NIN are never stored client-side and only masked numbers are displayed back.
+- **Tokens & sessions:** JWT expiry (`exp`) is enforced proactively with expiry timers, `sessionStorage` vs `localStorage` respects "Remember for 30 days", 401 clears only the affected scope (user vs admin), and signup setup tokens live in memory only.
+- **Rendering & redirects:** No `dangerouslySetInnerHTML`; open redirects via `?next=` reject protocol/external URLs (unit tested).
+- **CSP & PII:** Strict `vercel.json` CSP (`font-src 'self' data:`, `connect-src` restricted to the API host) and masked display of sensitive identifiers.
 
 ### Testing
 
-`npm test` runs 47 tests:
-- **Money:** parsing, float-safety, formatting, percentages
-- **Allocation rules:** including the brief's 600,000 example and exact-100% edge cases
-- **API client:** error mapping, network failures, 401 handling, request shape
-- **Session store:** storage choice, expiry, sign-out
-- **Open-redirect guard**
-- **Rule builder component tests:** over-allocation is blocked *without* a network call; the live preview; the exact request body sent
-
-`npm test` also covers the focus fallback that moves keyboard users to the first invalid field they can reach.
+`npm test` runs **55 tests across 9 files**:
+- **Money & formatting** (`18`), **allocation rules** (`9`, including the 600,000 example), **open-redirect guard** (`7`), **API client** (`5`), **Admin API normalizers & 401 isolation** (`4`), **Admin session store** (`4`), **User session store** (`3`), **Rule builder component** (`3`: blocks over-allocation without API call, live remainder preview, kobo submit shape), and **first-focus invalid field helper** (`2`).
 
 #### Browser tests (Playwright + axe)
 
-`npm run e2e` builds the app, serves it, and runs real-browser checks against the hosted sandbox API:
-
-- **Signed out (always run):** axe WCAG 2.2 AA scans of sign-in, sign-up and password reset; field errors with focus moved to the first invalid field; protected routes redirect to sign-in and keep `?next=`; not-found page.
-- **Signed in (run when `E2E_EMAIL` / `E2E_PASSWORD` are set):** axe scans of every screen, detail page and the rule dialog; the rule builder blocks over-allocation **without sending a request**; no horizontal overflow at 390 px; the mobile menu.
-
-The signed-in checks are read-only, so nothing moves money. They need a KYC-approved sandbox account with some data: sign up, use BVN `22222222222`, and add a wallet or two.
+`npm run e2e` runs **12 Playwright specs** (auto-using bundled Chromium or system Chrome fallback):
+- **Public (`e2e/public.spec.ts` — 8 tests):** WCAG 2.2 AA scans on `/`, `/login`, `/signup`, `/forgot-password`, and `/admin/login`; empty sign-in validation & `Email address` focus; protected-route `?next=` redirect; 404 screen.
+- **Signed-in (`e2e/app.spec.ts` — 4 suites):** WCAG 2.2 AA scans across 13 authenticated routes, detail views, and rule dialog; zero-network over-allocation blocking; `390×844` mobile layout & drawer check.
 
 ```bash
-npx playwright install chromium   # first time only
 E2E_EMAIL=you@example.com E2E_PASSWORD='…' npm run e2e
 ```
 
-Set `E2E_BASE_URL=https://your-deploy.example` to run against a deployed site instead of a local build.
+Set `E2E_BASE_URL=https://paysplit-web.vercel.app` to run public checks against the deployed site.
 
 #### Re-recording the demo video
 
-`scripts/record-demo.cjs` recorded `demo/paysplit-demo.mp4`. It signs up a brand-new sandbox user through a disposable [mail.tm](https://mail.tm) inbox, passes KYC with sandbox data and Chromium's fake camera, then walks through every feature with on-screen captions:
+`scripts/record-demo.cjs` drives the full walkthrough against the deployed app (using a disposable [mail.tm](https://mail.tm) email, Dojah sandbox BVN `22222222222`, fake camera liveness, and sandbox salary credit) and transcodes the recording straight into `demo/paysplit-demo.mp4` via `ffmpeg`:
 
 ```bash
-VITE_ENABLE_SANDBOX_TOOLS=true npm run build && npx vite preview --port 4173 &
-npm run demo:record                      # writes a .webm to demo/recordings/
-ffmpeg -i demo/recordings/*.webm -c:v libx264 -pix_fmt yuv420p -crf 23 -movflags +faststart demo/paysplit-demo.mp4
+npm run demo:record                                    # records https://paysplit-web.vercel.app -> demo/paysplit-demo.mp4
+DEMO_BASE_URL=http://localhost:4173 npm run demo:record # record against a local vite preview instead
 ```
 
-`DEMO_PACE` (default `2`) scales how long each caption stays up.
+Optional env flags: `DEMO_PACE` (caption multiplier, default `2`), `DEMO_NO_MP4=1` (keep `.webm` only), `DEMO_ADMIN_EMAIL` / `DEMO_ADMIN_PASSWORD` (sign into `/admin` during the closing segment instead of previewing `/admin/login`).
 
 ## Known gaps / next steps
 
-- **Figma fidelity:** the Figma file wasn't accessible from the build environment, so layout and tokens follow the PRD and the API's screen hints. All tokens live in `src/index.css` `@theme`, so matching the Figma's exact palette, type and spacing is mostly a token change plus per-screen spacing tweaks.
-- **Admin console:** the API exposes `/admin/*`; not built in this timebox.
-- Running `npm run e2e` in CI (it needs a sandbox test account stored as a secret), and an error-tracking hook (e.g. Sentry) in `RouteError`.
+- **Admin Console sandbox verification & missing trigger endpoint:** The `/admin/*` UI is implemented and unit-tested against all 15 `/api/v1/admin/*` routes defined in the backend Swagger spec. Because no admin pay-salary `POST` endpoint exists in Swagger, triggering **Pay salary** from `/admin/users` is omitted, and live admin console views await sandbox admin credentials for end-to-end verification.
+- **CI E2E secrets & error tracking:** Store a sandbox account in CI secrets for automated `npm run e2e` runs on PRs, and wire `RouteError` to an observability provider (e.g. Sentry).

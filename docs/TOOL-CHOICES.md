@@ -1,56 +1,52 @@
 # Tool choices
 
-Every choice optimises for the brief's two hard constraints: a **2-day timebox**, and the **qualities that are graded** (correct API integration, all UI states, clean state management, validation, WCAG 2.2 AA, safe sessions, perceived performance).
+Every choice optimises for the brief's constraints: a **2-day timebox** plus faithful Figma delivery and the **graded engineering qualities** (strict API integration, loading/empty/error/success states, client money validation, WCAG 2.2 AA accessibility, safe JWT sessions, and perceived performance).
 
 ## Framework & build
 
 | Tool | Why | Alternatives considered |
 |---|---|---|
-| **React 19 + TypeScript (strict)** | The most widely reviewed and staffed UI stack. Strict types plus API types written from real sandbox responses catch contract mistakes at compile time. | Vue/Svelte: equally capable, but a less common review baseline. |
-| **Vite 8** | Instant dev server, simple static output, first-class route chunking. The app is a pure client of an existing API, so there's nothing for a server framework to do. | **Next.js**: SSR/BFF would let the token sit in an httpOnly cookie, but that means running a proxy for every API call, which is more infra and more surface for a 2-day build. I documented the client-side token trade-off instead (README → Security). |
-| **React Router 8** (data router) | Nested layouts for the public/auth/app shells, guarded routes, `errorElement` crash boundaries, lazy routes. | TanStack Router: great types, but less familiar to most reviewers. |
+| **React 19 + TypeScript (strict)** | Widely reviewed UI stack. Strict TypeScript interfaces plus defensive normalizers built directly from OpenAPI responses catch payload mismatches early. | Vue/Svelte: equally capable, less common review baseline. |
+| **Vite 8** | Instant dev HMR, fast static bundle output, clean route-level splitting. As a pure SPA client of an existing API, zero SSR infra is needed. | **Next.js**: BFF routes could wrap JWTs in httpOnly cookies, adding server/proxy surface outside the 2-day SPA brief; documented client-side session trade-offs in `README.md`. |
+| **React Router 8** (data router) | Clean separation between public Landing (`/`), modal auth routes, authenticated `AppShell`, and isolated `AdminShell`, with route guards and `errorElement` boundaries. | TanStack Router: strong types, less universal reviewer familiarity. |
 
 ## Data & state
 
 | Tool | Why |
 |---|---|
-| **TanStack Query 5** | All server state: caching, deduping, background refetch, retries with backoff, `keepPreviousData` for flicker-free pagination, optimistic updates with rollback (rule pause/resume, notification preferences). It removes the need for a global store. |
-| *(no Redux/Zustand)* | Once server state lives in Query, what's left is local UI state and one tiny session store (`useSyncExternalStore`, ~100 lines). Adding a store library would only add indirection. |
+| **TanStack Query 5** | Manages all server state: hierarchical cache keys, background updates, backoff retries, `keepPreviousData` pagination, and optimistic mutations (rule pause/resume, notification toggles) with `invalidateMoney()` consistency. |
+| *(no Redux/Zustand)* | With server state in Query and filters in URL params, only tiny external session stores (`useSyncExternalStore` in `session.ts` and `adminSession.ts`) were needed. |
 
 ## Forms & validation
 
 | Tool | Why |
 |---|---|
-| **React Hook Form** | Uncontrolled by default (fast on long forms), easy focus-on-first-error, `Controller` for custom inputs (money field, combobox, radio cards). |
-| **Zod 4** | One schema per form; `superRefine` holds cross-field rules such as "doesn't over-allocate the salary" and "passwords match". The pure maths lives in `features/rules/allocation.ts`, where it's unit tested. |
+| **React Hook Form** | Uncontrolled inputs stay fast on multi-step KYC and settings forms, while `Controller` integrates custom money fields, 6-digit OTP boxes, and ARIA bank comboboxes. Focus automatically jumps to the first enabled invalid field. |
+| **Zod 4** | Declarative schemas with `superRefine` enforcing cross-field checks (password matching, over-allocation math tested cleanly in pure helpers). |
 
-## UI
-
-| Tool | Why |
-|---|---|
-| **Tailwind CSS 4** | Design tokens in one `@theme` block, which makes matching the Figma cheap; no CSS naming overhead; tiny output. |
-| **Radix primitives** (Dialog, DropdownMenu, Switch, Popover) | Accessibility details that are easy to get wrong (focus trap and restore, Esc, aria wiring, portal layering) without imposing a visual style. |
-| **lucide-react** | Consistent, tree-shaken icons. |
-| **sonner** | Accessible toasts (live region), with action buttons ("View split"). |
-| **Recharts** | Declarative bar chart for cash flow. Lazy-loaded into its own chunk so it never blocks the first paint; paired with a hidden data table for screen readers. |
-
-Custom components where libraries didn't fit: a single-field OTP input (works with autofill and paste), a money input that groups digits as you type, an ARIA 1.2 combobox for 500+ banks, and the camera selfie capture with an upload fallback.
-
-## Quality
+## UI & design system
 
 | Tool | Why |
 |---|---|
-| **Vitest + Testing Library + jsdom** | Same config as Vite, fast. Tests cover the money/allocation logic and the rule builder's behaviour as a user sees it. |
-| **Playwright + @axe-core/playwright** | Used to drive every flow against the live sandbox and run WCAG 2.2 AA scans on every screen, at desktop and mobile widths. |
-| **oxlint** | Lints in milliseconds, with React-hooks and React-compiler-compat rules. |
+| **Tailwind CSS 4** | Central `@theme` design tokens implemented Figma's `#33A7F5` brand palette, gradients, pastel wallet themes, and accessible `#1B77B5` / `#1F6493` button/text pairings in one place (`src/index.css`) with minimal CSS size. |
+| **Radix primitives** (Dialog, Popover, Switch) | Focus trapping, `inert` backdrop handling, Escape dismissal, and accessible keyboard semantics for modals, account cards, and switches. |
+| **lucide-react** | Crisp, tree-shaken UI icons matching Figma. |
+| **sonner** | Accessible live-region toasts supporting inline CTA actions (*"View split"*). |
+| **Recharts + custom SVG** | Recharts handles the diverging salary cash-flow bar chart (lazy-loaded into its own chunk with an accessible hidden `<table>`); a lightweight custom SVG component renders Figma's Salary Partition donut. |
+
+Custom components where off-the-shelf UI didn't match Figma/WCAG requirements: a single accessible `<input>` wrapped by 6 visual OTP cells, string-to-kobo grouped money inputs, an ARIA 1.2 searchable bank combobox (500+ banks), and camera liveness capture with file-upload fallback.
+
+## Quality & demo automation
+
+| Tool | Why |
+|---|---|
+| **Vitest + Testing Library + jsdom** | Shares Vite config; runs **55** unit & component tests across money math, allocation guards, API/admin normalizers, session expiry, and form dialogs. |
+| **Playwright + `@axe-core/playwright`** | Runs **12** automated browser checks covering WCAG 2.2 AA audits on every public (`/`, `/login`, `/signup`, `/forgot-password`, `/admin/login`) and signed-in route, plus mobile `390×844` drawer/overflow checks; configured with system Chrome fallback if Playwright Chromium isn't pre-installed. |
+| **`scripts/record-demo.cjs` + `ffmpeg`** | Reproducible Playwright walkthrough script driving a real sandbox email OTP (`mail.tm`), BVN + fake-camera KYC, salary splits, receipts, and `/admin/login`, auto-transcoding directly to `demo/paysplit-demo.mp4`. |
+| **oxlint** | Fast TypeScript/React linting across `src/`. |
 
 ## Hosting
 
 | Tool | Why |
 |---|---|
-| **Vercel (free)** | Zero-config Vite deploys, preview URL per push, header and rewrite config in `vercel.json`. **Netlify** config is included as an equal alternative. |
-
-## API & sandboxes
-
-- **Provided PaySplit API sandbox.** All screens are wired to it; no mocks in the app.
-- During development, a disposable test inbox (mail.tm) was used to receive the signup code for a throwaway sandbox account, so real response shapes could be captured before typing the client.
+| **Vercel (free)** | Zero-config Git-integrated Vite builds, public production preview URL (`https://paysplit-web.vercel.app`), SPA rewrites, immutable asset caching, and strict CSP/security headers in `vercel.json` (plus `netlify.toml` alternative). |
