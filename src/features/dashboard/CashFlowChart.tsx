@@ -55,7 +55,7 @@ export default function CashFlowChart({ data }: { data: CashFlow }) {
                     <p className="mb-1.5 font-semibold text-ink-900">{label}</p>
                     <p className="flex items-center gap-2 text-ink-700">
                       <span className="size-2 rounded-full bg-[#33a7f5]" />
-                      Wallets: <strong className="tabular text-[#2986c4]">+{formatMoney(row.toWallets)}</strong>
+                      Wallets: <strong className="tabular text-[#1b77b5]">+{formatMoney(row.toWallets)}</strong>
                     </p>
                     <p className="mt-1 flex items-center gap-2 text-ink-700">
                       <span className="size-2 rounded-full bg-ink-900" />

@@ -155,7 +155,7 @@ function SummaryCard() {
                 {s.data.baselineSalary != null ? (
                   <Money kobo={s.data.baselineSalary} />
                 ) : (
-                  <Link to="/settings?tab=salary" className="text-lg text-[#33a7f5] underline">Add salary</Link>
+                  <Link to="/settings?tab=salary" className="text-lg font-semibold text-[#1b77b5] underline hover:text-[#1f6493]">Add salary</Link>
                 )}
               </p>
             </div>

@@ -77,7 +77,7 @@ export default function AdminLoginPage() {
               <input type="checkbox" className="size-4 rounded border-ink-300 accent-[#33a7f5]" {...register('rememberMe')} />
               Remember for 30 days
             </label>
-            <Link to="/forgot-password" className="text-sm font-semibold text-[#33a7f5] hover:underline">
+            <Link to="/forgot-password" className="text-sm font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">
               Forgot password
             </Link>
           </div>

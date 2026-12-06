@@ -28,7 +28,7 @@ export default function ForgotPasswordPage() {
     <AuthLayout
       title={titles[step][0]}
       subtitle={titles[step][1]}
-      footer={<Link to="/login" className="font-semibold text-[#33a7f5] hover:underline">Back to sign in</Link>}
+      footer={<Link to="/login" className="font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">Back to sign in</Link>}
     >
       {step === 'email' && <EmailStep onDone={(e) => { setEmail(e); setStep('code') }} />}
       {step === 'code' && <CodeStep email={email} onDone={() => setStep('password')} />}

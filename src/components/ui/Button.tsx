@@ -6,13 +6,13 @@ type Variant = 'primary' | 'secondary' | 'outlineBrand' | 'darkOutline' | 'ghost
 type Size = 'sm' | 'md' | 'lg'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-[#33a7f5] text-white hover:bg-[#2986c4] disabled:bg-[#ebf6fe] disabled:text-[#33a7f5]',
+  primary: 'bg-[#1b77b5] text-white hover:bg-[#1f6493] disabled:bg-[#ebf6fe] disabled:text-[#1f6493]',
   secondary: 'bg-white text-ink-900 border border-ink-200 hover:bg-ink-50 disabled:text-ink-400',
-  outlineBrand: 'bg-white text-[#33a7f5] border border-[#33a7f5] hover:bg-[#ebf6fe] disabled:opacity-50',
+  outlineBrand: 'bg-white text-[#1b77b5] border border-[#33a7f5] hover:bg-[#ebf6fe] hover:text-[#1f6493] disabled:opacity-50',
   darkOutline: 'bg-white/10 text-white border border-white/25 hover:bg-white/20 disabled:opacity-50',
   ghost: 'text-ink-700 hover:bg-ink-100 disabled:text-ink-400',
   danger: 'bg-danger-600 text-white hover:bg-danger-700 disabled:bg-danger-600/50',
-  link: 'text-[#33a7f5] underline-offset-4 hover:underline p-0 h-auto',
+  link: 'text-[#1b77b5] hover:text-[#1f6493] underline-offset-4 hover:underline p-0 h-auto',
 }
 
 const sizes: Record<Size, string> = {

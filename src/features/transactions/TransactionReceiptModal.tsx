@@ -96,7 +96,7 @@ export function TransactionReceiptModal({
             <Link
               to={`/transactions/${t.id}`}
               onClick={onClose}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#33a7f5] hover:underline"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline"
             >
               Full receipt page <ExternalLink className="size-3.5" aria-hidden />
             </Link>

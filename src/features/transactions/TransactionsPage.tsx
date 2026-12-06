@@ -207,7 +207,7 @@ export default function TransactionsPage() {
                           <td
                             className={cn(
                               'px-3 py-3.5 text-right font-semibold tabular',
-                              incoming ? 'text-success-700' : t.type === 'wallet' ? 'text-[#33a7f5]' : 'text-danger-600',
+                              incoming ? 'text-success-700' : t.type === 'wallet' ? 'text-[#1b77b5]' : 'text-danger-600',
                             )}
                           >
                             <Money kobo={t.signedAmount} currency={t.currency} signed />

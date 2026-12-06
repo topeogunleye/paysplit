@@ -180,7 +180,7 @@ function WalletTransactions({ id }: { id: string }) {
                         <td className="px-3 py-3.5"><Badge>{TX_TYPE_LABEL[t.type] ?? t.type}</Badge></td>
                         <td className="px-3 py-3.5 text-xs whitespace-nowrap text-ink-500">{fmtDateTime(t.createdAt)}</td>
                         <td className="px-3 py-3.5"><StatusBadge status={t.status} /></td>
-                        <td className={cn('px-3 py-3.5 text-right font-semibold tabular', incoming ? 'text-success-700' : 'text-[#33a7f5]')}>
+                        <td className={cn('px-3 py-3.5 text-right font-semibold tabular', incoming ? 'text-success-700' : 'text-[#1b77b5]')}>
                           <Money kobo={amount} currency={t.currency} signed />
                         </td>
                         <td className="pr-4 text-right text-ink-400">

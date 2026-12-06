@@ -119,13 +119,13 @@ export function AppShell() {
                           onClick={() => setDrawer(false)}
                           className={cn(
                             'flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors',
-                            active ? 'bg-brand-50 text-[#33a7f5]' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
+                            active ? 'bg-brand-50 text-[#1f6493]' : 'text-ink-600 hover:bg-ink-100 hover:text-ink-900',
                           )}
                         >
-                          <Icon className="size-5" aria-hidden />
+                          <Icon className={cn('size-5', active && 'text-[#33a7f5]')} aria-hidden />
                           <span className="flex-1">{label}</span>
                           {to === '/notifications' && unread > 0 && (
-                            <span className="rounded-full bg-[#33a7f5] px-2 py-0.5 text-xs font-semibold text-white">{unread > 99 ? '99+' : unread}</span>
+                            <span className="rounded-full bg-[#1b77b5] px-2 py-0.5 text-xs font-semibold text-white">{unread > 99 ? '99+' : unread}</span>
                           )}
                         </NavLink>
                       )
@@ -312,10 +312,10 @@ export function AppShell() {
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[11px] font-medium transition-colors',
-                active ? 'bg-brand-50 text-[#33a7f5]' : 'text-ink-600 hover:text-ink-900',
+                active ? 'bg-brand-50 text-[#1f6493]' : 'text-ink-600 hover:text-ink-900',
               )}
             >
-              <Icon className="size-4" aria-hidden />
+              <Icon className={cn('size-4', active && 'text-[#33a7f5]')} aria-hidden />
               <span>{label}</span>
             </Link>
           )

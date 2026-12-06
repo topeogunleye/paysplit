@@ -198,7 +198,7 @@ function UserTransactionsTab({ userId }: { userId: string }) {
                         <td className="px-3 py-3.5"><Badge>{TX_TYPE_LABEL[t.type] ?? t.type}</Badge></td>
                         <td className="px-3 py-3.5 text-xs whitespace-nowrap text-ink-500">{formatDateTime(t.createdAt)}</td>
                         <td className="px-3 py-3.5"><StatusBadge status={t.status} /></td>
-                        <td className={cn('px-3 py-3.5 text-right font-semibold tabular', incoming ? 'text-success-700' : t.type === 'wallet' ? 'text-[#33a7f5]' : 'text-danger-600')}>
+                        <td className={cn('px-3 py-3.5 text-right font-semibold tabular', incoming ? 'text-success-700' : t.type === 'wallet' ? 'text-[#1b77b5]' : 'text-danger-600')}>
                           <Money kobo={t.signedAmount} currency={t.currency} signed />
                         </td>
                         <td className="pr-4 text-right text-ink-400"><ChevronRight className="ml-auto size-4" aria-hidden /></td>
@@ -403,7 +403,7 @@ function UserWalletsTab({ userId }: { userId: string }) {
                           <td className="px-3 py-3.5"><Badge>{TX_TYPE_LABEL[t.type] ?? t.type}</Badge></td>
                           <td className="px-3 py-3.5 text-xs text-ink-500">{formatDateTime(t.createdAt)}</td>
                           <td className="px-3 py-3.5"><StatusBadge status={t.status} /></td>
-                          <td className={cn('px-5 py-3.5 text-right font-semibold tabular', amt > 0 ? 'text-success-700' : 'text-[#33a7f5]')}>
+                          <td className={cn('px-5 py-3.5 text-right font-semibold tabular', amt > 0 ? 'text-success-700' : 'text-[#1b77b5]')}>
                             <Money kobo={amt} currency={t.currency} signed />
                           </td>
                         </tr>

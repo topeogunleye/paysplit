@@ -69,10 +69,10 @@ export function AdminShell() {
                         onClick={() => setDrawer(false)}
                         className={cn(
                           'flex h-11 items-center gap-3 rounded-xl px-3 text-sm font-medium',
-                          match(location.pathname) ? 'bg-brand-50 text-[#33a7f5]' : 'text-ink-600 hover:bg-ink-100',
+                          match(location.pathname) ? 'bg-brand-50 text-[#1f6493]' : 'text-ink-600 hover:bg-ink-100',
                         )}
                       >
-                        <Icon className="size-5" aria-hidden /> {label}
+                        <Icon className={cn('size-5', match(location.pathname) && 'text-[#33a7f5]')} aria-hidden /> {label}
                       </NavLink>
                     ))}
                   </nav>
@@ -209,7 +209,7 @@ function AdminSearchDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                     <p className="font-semibold text-ink-900">{u.firstName} {u.lastName}</p>
                     <p className="text-xs text-ink-500">{u.email}</p>
                   </div>
-                  <span className="text-xs font-medium text-[#33a7f5]">View →</span>
+                  <span className="text-xs font-medium text-[#1b77b5]">View →</span>
                 </button>
               </li>
             ))

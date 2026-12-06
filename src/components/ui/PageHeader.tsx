@@ -31,7 +31,7 @@ export function PageHeader({
                 <span key={c.label} className="inline-flex items-center gap-1.5">
                   {i > 0 && <span className="text-ink-400" aria-hidden>/</span>}
                   {c.to ? (
-                    <Link to={c.to} className="font-medium text-[#33a7f5] hover:underline">{c.label}</Link>
+                    <Link to={c.to} className="font-medium text-[#1b77b5] hover:text-[#1f6493] hover:underline">{c.label}</Link>
                   ) : (
                     <span className="text-ink-500">{c.label}</span>
                   )}

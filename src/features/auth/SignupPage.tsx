@@ -43,9 +43,9 @@ export default function SignupPage() {
     <AuthLayout
       title={titles[step][0]}
       subtitle={titles[step][1]}
-      footer={step === 'details' && <>Already have an account? <Link to="/login" className="font-semibold text-[#33a7f5] hover:underline">Sign in</Link></>}
+      footer={step === 'details' && <>Already have an account? <Link to="/login" className="font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">Sign in</Link></>}
     >
-      <p className="mb-4 text-center text-xs font-semibold tracking-wide text-ink-400 uppercase" aria-live="polite">Step {stepIndex} of 3</p>
+      <p className="mb-4 text-center text-xs font-semibold tracking-wide text-ink-500 uppercase" aria-live="polite">Step {stepIndex} of 3</p>
       {step === 'details' && (
         <DetailsStep
           defaultEmail={email}

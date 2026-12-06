@@ -66,7 +66,7 @@ export function LinkedRuleCard({
           <p className="text-sm text-ink-500">Nothing is split here automatically yet.</p>
           <Link
             to={`/rules?new=1&destinationType=${destinationType}&${param}=${destinationId}&name=${encodeURIComponent(destinationName)}`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#33a7f5] px-3.5 text-xs font-semibold text-white hover:bg-[#2986c4]"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#1b77b5] px-3.5 text-xs font-semibold text-white hover:bg-[#1f6493]"
           >
             <Plus className="size-4" aria-hidden /> Create split rule
           </Link>

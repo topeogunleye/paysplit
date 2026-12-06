@@ -79,13 +79,13 @@ function KycFlow({ state, onState }: { state: KycState; onState: (s: KycState) =
                           done
                             ? 'bg-ink-900 text-white'
                             : active
-                              ? 'bg-[#33a7f5] text-white'
-                              : 'border border-ink-300 bg-white text-ink-400',
+                              ? 'bg-[#1b77b5] text-white'
+                              : 'border border-ink-300 bg-white text-ink-500',
                         )}
                       >
                         {done || active ? <Check className="size-3.5" aria-hidden /> : i + 1}
                       </span>
-                      <span className={cn('text-sm', active ? 'font-semibold text-[#33a7f5]' : done ? 'font-medium text-ink-700' : 'text-ink-500')}>
+                      <span className={cn('text-sm', active ? 'font-semibold text-[#1f6493]' : done ? 'font-medium text-ink-700' : 'text-ink-500')}>
                         {s.label}
                       </span>
                       <span className="sr-only">{done ? '(completed)' : active ? '(current step)' : '(not started)'}</span>
@@ -107,7 +107,7 @@ function KycFlow({ state, onState }: { state: KycState; onState: (s: KycState) =
             <Link to="/" className="inline-flex items-center gap-1 text-ink-600 hover:text-ink-900">
               <ChevronLeft className="size-3.5" aria-hidden /> Previous
             </Link>
-            <Link to="/" className="text-[#33a7f5] hover:underline">Skip step &gt;</Link>
+            <Link to="/" className="font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">Skip step &gt;</Link>
           </div>
 
           {current === 'profile' && <ProfileStep state={state} onState={onState} />}
@@ -350,7 +350,7 @@ function FileInput({ label, file, onFile, required }: { label: string; file?: Fi
           accept="image/png,image/jpeg"
           required={required}
           onChange={(e) => onFile(e.target.files?.[0])}
-          className="mt-1.5 block w-full rounded-xl border border-dashed border-ink-300 bg-ink-50 p-3.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#33a7f5] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
+          className="mt-1.5 block w-full rounded-xl border border-dashed border-ink-300 bg-ink-50 p-3.5 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-[#1b77b5] file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white"
         />
       </label>
       <p className={cn('text-xs', bad ? 'font-medium text-danger-700' : 'text-ink-500')}>
@@ -434,7 +434,7 @@ function Approved() {
         <Link to="/account" className="inline-flex h-11 items-center justify-center rounded-xl border border-ink-200 bg-white px-5 text-sm font-semibold text-ink-900 hover:bg-ink-50">
           View salary account
         </Link>
-        <Link to="/" className="inline-flex h-11 items-center justify-center rounded-xl bg-[#33a7f5] px-5 text-sm font-semibold text-white hover:bg-[#2986c4]">
+        <Link to="/" className="inline-flex h-11 items-center justify-center rounded-xl bg-[#1b77b5] px-5 text-sm font-semibold text-white hover:bg-[#1f6493]">
           Continue to Dashboard
         </Link>
       </div>

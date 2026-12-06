@@ -197,7 +197,7 @@ function Dashboard({ d }: { d: DashboardSummary }) {
                 {d.salaryAccount.maskedAccountNumber ?? (d.salaryAccount.accountNumber ? `******${d.salaryAccount.accountNumber.slice(-4)}` : 'Not issued yet')}
                 {' '}{d.salaryAccount.accountName}
               </span>
-              <Link to="/account" className="font-semibold text-[#33a7f5] hover:underline">
+              <Link to="/account" className="font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">
                 View Account Details
               </Link>
             </div>
@@ -262,7 +262,7 @@ function NotificationStackCard({ verified }: { verified: boolean }) {
           <span className="inline-flex items-center gap-1.5 font-medium text-white/80">
             <Bell className="size-3.5" aria-hidden /> Notification
           </span>
-          <Link to="/notifications" className="inline-flex items-center gap-0.5 font-semibold text-[#33a7f5] hover:underline">
+          <Link to="/notifications" className="inline-flex items-center gap-0.5 font-semibold text-[#5cb9f7] hover:text-white hover:underline">
             View <ChevronRight className="size-3.5" aria-hidden />
           </Link>
         </div>
@@ -315,7 +315,7 @@ function OnboardingBanner({ onboarding, onOpenChecklist }: { onboarding: Onboard
         </Button>
         <Link
           to={!verified ? '/kyc' : '/settings?tab=salary'}
-          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#33a7f5] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2986c4]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#1b77b5] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1f6493]"
         >
           {ctaLabel} <ArrowRight className="size-4" aria-hidden />
         </Link>
@@ -376,7 +376,7 @@ function PartitionCard({ d, canRun, onRun }: { d: DashboardSummary; canRun: bool
       <CardHeader
         title="Salary Partition"
         action={
-          <Link to="/rules" className="inline-flex items-center gap-0.5 text-sm font-semibold text-[#33a7f5] hover:underline">
+          <Link to="/rules" className="inline-flex items-center gap-0.5 text-sm font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">
             See rules <ChevronRight className="size-4" aria-hidden />
           </Link>
         }
@@ -387,7 +387,7 @@ function PartitionCard({ d, canRun, onRun }: { d: DashboardSummary; canRun: bool
             title="No salary set yet"
             description="Tell us your monthly salary and payday so we can plan your split."
             action={
-              <Link to="/settings?tab=salary" className="inline-flex h-10 items-center rounded-xl bg-[#33a7f5] px-4 text-sm font-semibold text-white hover:bg-[#2986c4]">
+              <Link to="/settings?tab=salary" className="inline-flex h-10 items-center rounded-xl bg-[#1b77b5] px-4 text-sm font-semibold text-white hover:bg-[#1f6493]">
                 Add salary details
               </Link>
             }
@@ -490,7 +490,7 @@ function RecentActivityCard() {
                     </td>
                     <td className="px-3 py-3.5 text-xs whitespace-nowrap text-ink-500">{formatDateTime(t.createdAt)}</td>
                     <td className="px-3 py-3.5"><StatusBadge status={t.status} /></td>
-                    <td className={cn('px-3 py-3.5 text-right font-semibold tabular', incoming ? 'text-success-700' : t.type === 'wallet' ? 'text-[#33a7f5]' : 'text-danger-600')}>
+                    <td className={cn('px-3 py-3.5 text-right font-semibold tabular', incoming ? 'text-success-700' : t.type === 'wallet' ? 'text-[#1b77b5]' : 'text-danger-600')}>
                       <Money kobo={t.signedAmount} currency={t.currency} signed />
                     </td>
                     <td className="pr-4 text-right text-ink-400">
@@ -515,7 +515,7 @@ function RecentActivityCard() {
         <span>
           {q.data ? `Showing ${q.data.data.length} of ${q.data.pagination.total} activity entries` : ''}
         </span>
-        <Link to="/transactions" className="inline-flex items-center gap-1 font-semibold text-[#33a7f5] hover:underline">
+        <Link to="/transactions" className="inline-flex items-center gap-1 font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">
           View Full Ledger <ChevronRight className="size-3.5" aria-hidden />
         </Link>
       </div>
@@ -619,7 +619,7 @@ function SetupChecklistDialog({
               <Link
                 to={item.to}
                 onClick={() => onOpenChange(false)}
-                className="inline-flex h-8 items-center rounded-lg bg-[#33a7f5] px-3 text-xs font-semibold text-white hover:bg-[#2986c4]"
+                className="inline-flex h-8 items-center rounded-lg bg-[#1b77b5] px-3 text-xs font-semibold text-white hover:bg-[#1f6493]"
               >
                 Start
               </Link>

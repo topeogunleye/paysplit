@@ -54,7 +54,7 @@ export default function LoginPage() {
         <div className="space-y-2">
           <p>
             Don&apos;t have an account?{' '}
-            <Link to="/signup" className="font-semibold text-[#33a7f5] hover:underline">Create One</Link>
+            <Link to="/signup" className="font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">Create One</Link>
           </p>
           <p className="text-xs text-ink-500">
             Admin user? <Link to="/admin/login" className="font-medium text-ink-700 hover:underline">Sign in to Admin Portal</Link>
@@ -74,7 +74,7 @@ export default function LoginPage() {
             <input type="checkbox" className="size-4 rounded border-ink-300 accent-[#33a7f5]" {...register('rememberMe')} />
             Remember for 30 days
           </label>
-          <Link to="/forgot-password" className="text-sm font-semibold text-[#33a7f5] hover:underline">Forgot password</Link>
+          <Link to="/forgot-password" className="text-sm font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">Forgot password</Link>
         </div>
         <Button type="submit" block size="lg" loading={isSubmitting}>Sign in</Button>
       </form>

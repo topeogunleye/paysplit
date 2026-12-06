@@ -56,7 +56,7 @@ export default function AdminOverviewPage() {
             label="Total Users"
             value={ov.data.totalUsers}
             sub="Enrolled Employees"
-            action={<span className="font-semibold text-[#33a7f5]">Browse/view all</span>}
+            action={<span className="font-semibold text-[#1f6493]">Browse/view all</span>}
           />
           <KpiCard
             to="/admin/users?verification=verified"
@@ -137,7 +137,7 @@ export default function AdminOverviewPage() {
 
           <div className="flex items-center justify-between border-t border-ink-150 px-5 py-3.5 text-xs text-ink-500">
             <span>{users.data ? `Showing ${users.data.data.length} of ${users.data.pagination.total} users` : ''}</span>
-            <Link to="/admin/users" className="inline-flex items-center gap-1 font-semibold text-[#33a7f5] hover:underline">
+            <Link to="/admin/users" className="inline-flex items-center gap-1 font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">
               Browse all <ChevronRight className="size-3.5" aria-hidden />
             </Link>
           </div>
@@ -184,7 +184,7 @@ export default function AdminOverviewPage() {
                       </td>
                       <td className="px-3 py-3 font-mono text-xs text-ink-600">{p.reference}</td>
                       <td className="px-3 py-3"><StatusBadge status={p.status} /></td>
-                      <td className="px-3 py-3 text-right font-semibold text-[#33a7f5] tabular">
+                      <td className="px-3 py-3 text-right font-semibold text-[#1b77b5] tabular">
                         <Money kobo={p.amount} currency={p.currency} />
                       </td>
                       <td className="px-5 py-3 text-right">
@@ -206,7 +206,7 @@ export default function AdminOverviewPage() {
 
           <div className="flex items-center justify-between border-t border-ink-150 px-5 py-3.5 text-xs text-ink-500">
             <span>{payments.data ? `Showing ${payments.data.data.length} of ${payments.data.pagination.total} payments` : ''}</span>
-            <Link to="/admin/salary-payments" className="inline-flex items-center gap-1 font-semibold text-[#33a7f5] hover:underline">
+            <Link to="/admin/salary-payments" className="inline-flex items-center gap-1 font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">
               View Full Ledger <ChevronRight className="size-3.5" aria-hidden />
             </Link>
           </div>

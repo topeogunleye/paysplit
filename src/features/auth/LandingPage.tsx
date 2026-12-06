@@ -35,13 +35,13 @@ export function LandingBackdrop({ interactive = true }: { interactive?: boolean 
               </Link>
               <Link
                 to="/signup"
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#33a7f5] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#2986c4]"
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1b77b5] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#1f6493]"
               >
                 Get Started <ArrowRight className="size-4" aria-hidden />
               </Link>
             </>
           ) : (
-            <span className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#33a7f5] px-4 text-sm font-semibold text-white">
+            <span className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#1b77b5] px-4 text-sm font-semibold text-white">
               Get Started <ArrowRight className="size-4" aria-hidden />
             </span>
           )}
@@ -60,7 +60,7 @@ export function LandingBackdrop({ interactive = true }: { interactive?: boolean 
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               to="/signup"
-              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#33a7f5] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#2986c4]"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#1b77b5] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#1f6493]"
             >
               Get Started <ArrowRight className="size-4" aria-hidden />
             </Link>
@@ -107,20 +107,20 @@ export function LandingBackdrop({ interactive = true }: { interactive?: boolean 
 
               <div className="bg-hero-dark px-4 py-4 text-white">
                 <div className="mx-auto mb-3 max-w-[210px] rounded-xl border border-white/10 bg-[#0b1521]/90 p-2.5 shadow-lg">
-                  <div className="flex items-center justify-between text-[9px] text-white/70">
+                  <div className="flex items-center justify-between text-[9px] text-white/75">
                     <span className="inline-flex items-center gap-1"><Bell className="size-2.5" /> Notification</span>
-                    <span className="text-[#33a7f5]">View &gt;</span>
+                    <span className="text-[#5cb9f7]">View &gt;</span>
                   </div>
-                  <p className="mt-1.5 text-[10px] leading-snug text-white/90">
+                  <p className="mt-1.5 text-[10px] leading-snug text-white/95">
                     Split ₦47,500 to Emergency wallet automatically on payday.
                   </p>
                 </div>
                 <div className="flex items-end justify-between">
                   <div>
                     <p className="text-sm font-semibold">Good Afternoon, Paul!</p>
-                    <p className="text-[10px] text-white/60">Automated payroll split active</p>
+                    <p className="text-[10px] text-white/75">Automated payroll split active</p>
                   </div>
-                  <span className="rounded-lg bg-[#33a7f5] px-2.5 py-1 text-[10px] font-semibold">+ Create Wallet</span>
+                  <span className="rounded-lg bg-[#1b77b5] px-2.5 py-1 text-[10px] font-semibold">+ Create Wallet</span>
                 </div>
               </div>
 
@@ -166,7 +166,7 @@ export function LandingBackdrop({ interactive = true }: { interactive?: boolean 
               </div>
             ))}
           </div>
-          <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/60">
+          <footer className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-white/75">
             <span>Paysplit {CURRENT_YEAR}</span>
             <div className="flex items-center gap-4">
               <Link to="/login" className="hover:text-white">Sign in</Link>

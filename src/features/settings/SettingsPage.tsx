@@ -185,7 +185,7 @@ function LeftColumn({ p }: { p: Profile }) {
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold text-ink-900">Wallets</h2>
-          <Link to="/destinations?tab=wallets" className="text-xs font-semibold text-[#33a7f5] hover:underline">View all</Link>
+          <Link to="/destinations?tab=wallets" className="text-xs font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">View all</Link>
         </div>
         {(wallets.data ?? []).length === 0 ? (
           <p className="text-xs text-ink-500">No wallets created yet.</p>
@@ -221,7 +221,7 @@ function LeftColumn({ p }: { p: Profile }) {
           <div>
             <h2 className="text-sm font-semibold text-ink-900">Here to help</h2>
             <p className="mt-1 text-xs text-ink-500">Questions about your account or salary routing? View your dedicated account &amp; sandbox tools.</p>
-            <Link to="/account" className="mt-2 inline-block text-xs font-semibold text-[#33a7f5] hover:underline">
+            <Link to="/account" className="mt-2 inline-block text-xs font-semibold text-[#1b77b5] hover:text-[#1f6493] hover:underline">
               Open Salary Account →
             </Link>
           </div>

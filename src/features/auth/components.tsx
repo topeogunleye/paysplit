@@ -11,8 +11,8 @@ export function PasswordChecklist({ value, id }: { value: string; id?: string })
       {PASSWORD_RULES.map((r) => {
         const ok = r.test(value)
         return (
-          <li key={r.id} className={cn('flex items-center gap-1.5', ok ? 'text-[#2986c4]' : 'text-ink-500')}>
-            {ok ? <Check className="size-3.5" aria-hidden /> : <X className="size-3.5" aria-hidden />}
+          <li key={r.id} className={cn('flex items-center gap-1.5', ok ? 'text-[#1b77b5]' : 'text-ink-500')}>
+            {ok ? <Check className="size-3.5 text-[#33a7f5]" aria-hidden /> : <X className="size-3.5" aria-hidden />}
             {r.label}
             <span className="sr-only">{ok ? '(met)' : '(not met)'}</span>
           </li>

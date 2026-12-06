@@ -95,7 +95,7 @@ export default function AdminSalaryPaymentsPage() {
                         <td className="px-3 py-3.5 font-mono text-xs text-ink-600">{p.reference}</td>
                         <td className="px-3 py-3.5 text-xs whitespace-nowrap text-ink-500">{formatDateTime(p.createdAt)}</td>
                         <td className="px-3 py-3.5"><StatusBadge status={p.status} /></td>
-                        <td className="px-3 py-3.5 text-right font-semibold text-[#33a7f5] tabular"><Money kobo={p.amount} currency={p.currency} /></td>
+                        <td className="px-3 py-3.5 text-right font-semibold text-[#1b77b5] tabular"><Money kobo={p.amount} currency={p.currency} /></td>
                         <td className="px-5 py-3.5 text-right">
                           <button
                             type="button"
