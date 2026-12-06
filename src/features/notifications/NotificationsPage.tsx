@@ -41,7 +41,7 @@ export default function NotificationsPage() {
 
   return (
     <>
-      <PageHeader title="Notifications" description={unread ? `${unread} unread` : 'You’re all caught up.'}
+      <PageHeader title="Notifications" breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Notifications' }]} description={unread ? `${unread} unread` : 'You’re all caught up.'}
         actions={<Button variant="secondary" disabled={!unread} loading={markAll.isPending}
           onClick={() => markAll.mutate(undefined, { onSuccess: () => toast.success('All marked as read'), onError: (e) => toast.error(errorMessage(e)) })}>
           <CheckCheck className="size-4" aria-hidden /> Mark all as read

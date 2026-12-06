@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Link, useLocation, useNavigate } from 'react-router'
@@ -34,8 +34,8 @@ export default function SignupPage() {
 
   const stepIndex = { details: 1, verify: 2, password: 3 }[step]
   const titles = {
-    details: ['Create your account', 'It takes about two minutes. You can verify your identity afterwards.'],
-    verify: ['Check your email', <>We sent a 6-digit code to <strong className="text-ink-900">{email}</strong>.</>],
+    details: ['Create an account', 'Enter your details to create your account'],
+    verify: ['Please check your email', <>We&apos;ve sent a code to <strong className="text-ink-900">{email}</strong></>],
     password: ['Create a password', 'Use a strong password you don’t use anywhere else.'],
   } as const
 
@@ -43,9 +43,9 @@ export default function SignupPage() {
     <AuthLayout
       title={titles[step][0]}
       subtitle={titles[step][1]}
-      footer={step === 'details' && <>Already have an account? <Link to="/login" className="font-semibold text-brand-700 hover:underline">Sign in</Link></>}
+      footer={step === 'details' && <>Already have an account? <Link to="/login" className="font-semibold text-[#33a7f5] hover:underline">Sign in</Link></>}
     >
-      <p className="mb-4 text-xs font-semibold tracking-wide text-ink-500 uppercase" aria-live="polite">Step {stepIndex} of 3</p>
+      <p className="mb-4 text-center text-xs font-semibold tracking-wide text-ink-400 uppercase" aria-live="polite">Step {stepIndex} of 3</p>
       {step === 'details' && (
         <DetailsStep
           defaultEmail={email}
@@ -77,7 +77,7 @@ function DetailsStep({ defaultEmail, onDone }: { defaultEmail: string; onDone: (
   return (
     <form
       noValidate
-      className="space-y-5"
+      className="space-y-4"
       onSubmit={handleSubmit(async (v) => {
         try {
           const res = await authApi.signup(v)
@@ -90,12 +90,13 @@ function DetailsStep({ defaultEmail, onDone }: { defaultEmail: string; onDone: (
       })}
     >
       {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
-      <div className="grid gap-5 sm:grid-cols-2">
-        <TextField label="First name" autoComplete="given-name" required error={errors.firstName?.message} {...register('firstName')} />
-        <TextField label="Last name" autoComplete="family-name" required error={errors.lastName?.message} {...register('lastName')} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="First Name" placeholder="Enter first name" autoComplete="given-name" required error={errors.firstName?.message} {...register('firstName')} />
+        <TextField label="Last Name" placeholder="Enter last name" autoComplete="family-name" required error={errors.lastName?.message} {...register('lastName')} />
       </div>
       <TextField
         label="Email address"
+        placeholder="Enter your email"
         type="email"
         autoComplete="email"
         required
@@ -103,7 +104,7 @@ function DetailsStep({ defaultEmail, onDone }: { defaultEmail: string; onDone: (
         error={errors.email?.message}
         {...register('email')}
       />
-      <Button type="submit" block size="lg" loading={isSubmitting}>Continue</Button>
+      <Button type="submit" block size="lg" loading={isSubmitting}>Confirm</Button>
     </form>
   )
 }
@@ -114,7 +115,7 @@ function VerifyStep({ email, initialWait, onBack, onDone }: {
   const [left, setLeft] = useCountdown(initialWait)
   const [resending, setResending] = useState(false)
   const schema = z.object({ code: otpSchema })
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<{ code: string }>({
+  const { control, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<{ code: string }>({
     resolver: zodResolver(schema),
     defaultValues: { code: '' },
   })
@@ -147,17 +148,35 @@ function VerifyStep({ email, initialWait, onBack, onDone }: {
         }
       })}
     >
-      <OtpField autoFocus error={errors.code?.message} {...register('code')} />
+      <Controller
+        control={control}
+        name="code"
+        render={({ field }) => (
+          <OtpField
+            autoFocus
+            value={field.value}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            name={field.name}
+            error={errors.code?.message}
+          />
+        )}
+      />
+      <div className="text-center text-sm">
+        {left > 0 ? (
+          <span className="text-ink-500" aria-live="polite">Didn&apos;t get a code? Resend in {left}s</span>
+        ) : (
+          <span className="text-ink-500">
+            Didn&apos;t get a code?{' '}
+            <Button variant="link" onClick={resend} loading={resending}>Click to resend.</Button>
+          </span>
+        )}
+      </div>
       <Button type="submit" block size="lg" loading={isSubmitting}>Verify email</Button>
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <button type="button" onClick={onBack} className="font-medium text-ink-600 hover:text-ink-900 hover:underline">
+      <div className="text-center text-xs">
+        <button type="button" onClick={onBack} className="font-medium text-ink-500 hover:text-ink-900 hover:underline">
           Use a different email
         </button>
-        {left > 0 ? (
-          <span className="text-ink-500" aria-live="polite">Resend code in {left}s</span>
-        ) : (
-          <Button variant="link" onClick={resend} loading={resending}>Didn’t get a code? Resend</Button>
-        )}
       </div>
     </form>
   )
@@ -177,7 +196,7 @@ function PasswordStep({ token, onExpired }: { token: string; onExpired: () => vo
   return (
     <form
       noValidate
-      className="space-y-5"
+      className="space-y-4"
       onSubmit={handleSubmit(async (v) => {
         try {
           const res = await authApi.setPassword(token, v)

@@ -1,7 +1,8 @@
 import { lazy, Suspense, type ComponentType } from 'react'
 import { createBrowserRouter } from 'react-router'
-import { PublicOnly, RequireAuth } from '@/auth/guards'
-import { AppShell } from '@/components/layout/AppShell'
+import { PublicOnly, RequireAuth, RootEntry } from '@/auth/guards'
+import { AdminPublicOnly, RequireAdmin } from '@/features/admin/AdminGuards'
+import { AdminShell } from '@/features/admin/AdminShell'
 import { LoadingBlock } from '@/components/ui/States'
 import { NotFound, RouteError } from './RouteStates'
 
@@ -19,6 +20,17 @@ export const router = createBrowserRouter([
   {
     errorElement: <RouteError />,
     children: [
+      // Root: dark Landing Page when signed out, Dashboard shell when signed in
+      {
+        path: '/',
+        element: <RootEntry />,
+        errorElement: <RouteError />,
+        children: [
+          { index: true, element: page(() => import('@/features/dashboard/DashboardPage')) },
+        ],
+      },
+
+      // Auth routes
       {
         element: <PublicOnly />,
         children: [
@@ -27,16 +39,18 @@ export const router = createBrowserRouter([
           { path: '/forgot-password', element: page(() => import('@/features/auth/ForgotPasswordPage')) },
         ],
       },
+
+      // Authenticated user app routes
       {
         element: <RequireAuth />,
         children: [
           {
-            element: <AppShell />,
+            element: <RootEntry />,
             errorElement: <RouteError />,
             children: [
-              { index: true, element: page(() => import('@/features/dashboard/DashboardPage')) },
               { path: 'kyc', element: page(() => import('@/features/kyc/KycPage')) },
               { path: 'rules', element: page(() => import('@/features/rules/RulesPage')) },
+              { path: 'destinations', element: page(() => import('@/features/destinations/DestinationsPage')) },
               { path: 'wallets', element: page(() => import('@/features/wallets/WalletsPage')) },
               { path: 'wallets/:id', element: page(() => import('@/features/wallets/WalletDetailPage')) },
               { path: 'beneficiaries', element: page(() => import('@/features/beneficiaries/BeneficiariesPage')) },
@@ -47,11 +61,37 @@ export const router = createBrowserRouter([
               { path: 'notifications', element: page(() => import('@/features/notifications/NotificationsPage')) },
               { path: 'settings', element: page(() => import('@/features/settings/SettingsPage')) },
               { path: 'account', element: page(() => import('@/features/account/SalaryAccountPage')) },
-              { path: '*', element: <NotFound /> },
             ],
           },
         ],
       },
+
+      // Admin portal routes
+      {
+        element: <AdminPublicOnly />,
+        children: [
+          { path: '/admin/login', element: page(() => import('@/features/admin/AdminLoginPage')) },
+        ],
+      },
+      {
+        path: '/admin',
+        element: <RequireAdmin />,
+        errorElement: <RouteError />,
+        children: [
+          {
+            element: <AdminShell />,
+            errorElement: <RouteError />,
+            children: [
+              { index: true, element: page(() => import('@/features/admin/AdminOverviewPage')) },
+              { path: 'users', element: page(() => import('@/features/admin/AdminUsersPage')) },
+              { path: 'users/:id', element: page(() => import('@/features/admin/AdminUserDetailPage')) },
+              { path: 'salary-payments', element: page(() => import('@/features/admin/AdminSalaryPaymentsPage')) },
+              { path: 'settings', element: page(() => import('@/features/admin/AdminSettingsPage')) },
+            ],
+          },
+        ],
+      },
+
       { path: '*', element: <NotFound /> },
     ],
   },

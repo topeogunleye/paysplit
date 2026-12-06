@@ -18,16 +18,16 @@ export function Dialog({ open, onOpenChange, title, description, children, foote
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-40 bg-ink-900/50 data-[state=open]:animate-in" />
+        <RD.Overlay className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px] data-[state=open]:animate-in" />
         <RD.Content
           className={cn(
-            'fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col rounded-t-2xl bg-white shadow-xl',
+            'fixed inset-x-0 bottom-0 z-50 flex max-h-[92dvh] flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl',
             'sm:inset-auto sm:top-1/2 sm:left-1/2 sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl',
             widths[size],
           )}
           {...(description ? {} : { 'aria-describedby': undefined })}
         >
-          <div className="flex items-start justify-between gap-4 border-b border-ink-200 px-5 py-4">
+          <div className="flex items-start justify-between gap-4 border-b border-ink-150 bg-gradient-to-b from-[#f3f9fe] to-white px-6 py-4">
             <div>
               <RD.Title className="text-lg font-semibold text-ink-900">{title}</RD.Title>
               {description && <RD.Description className="mt-0.5 text-sm text-ink-500">{description}</RD.Description>}

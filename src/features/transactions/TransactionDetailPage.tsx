@@ -49,7 +49,7 @@ function Receipt({ t, back }: { t: TransactionDetail; back: React.ReactNode }) {
   ]
   return (
     <>
-      <PageHeader title="Transaction details" back={back}
+      <PageHeader title="Transaction details" breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Transactions', to: '/transactions' }, { label: t.reference }]} back={back}
         actions={<Button variant="secondary" className="no-print" onClick={() => window.print()}><Printer className="size-4" aria-hidden /> Download receipt</Button>} />
       {note && <Alert tone={note[0]} className="no-print mb-6">{note[1]}</Alert>}
       <Card className="mx-auto max-w-xl p-6 sm:p-8 print:border-0 print:shadow-none">

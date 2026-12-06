@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Link, useNavigate } from 'react-router'
@@ -28,7 +28,7 @@ export default function ForgotPasswordPage() {
     <AuthLayout
       title={titles[step][0]}
       subtitle={titles[step][1]}
-      footer={<Link to="/login" className="font-semibold text-brand-700 hover:underline">Back to sign in</Link>}
+      footer={<Link to="/login" className="font-semibold text-[#33a7f5] hover:underline">Back to sign in</Link>}
     >
       {step === 'email' && <EmailStep onDone={(e) => { setEmail(e); setStep('code') }} />}
       {step === 'code' && <CodeStep email={email} onDone={() => setStep('password')} />}
@@ -42,7 +42,7 @@ function EmailStep({ onDone }: { onDone: (email: string) => void }) {
     resolver: zodResolver(z.object({ email: emailSchema })),
   })
   return (
-    <form noValidate className="space-y-5" onSubmit={handleSubmit(async ({ email }) => {
+    <form noValidate className="space-y-4" onSubmit={handleSubmit(async ({ email }) => {
       try {
         await authApi.forgotPassword(email)
         onDone(email)
@@ -51,7 +51,7 @@ function EmailStep({ onDone }: { onDone: (email: string) => void }) {
       }
     })}>
       {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
-      <TextField label="Email address" type="email" autoComplete="email" required error={errors.email?.message} {...register('email')} />
+      <TextField label="Email address" placeholder="Enter your email" type="email" autoComplete="email" required error={errors.email?.message} {...register('email')} />
       <Button type="submit" block size="lg" loading={isSubmitting}>Send reset code</Button>
     </form>
   )
@@ -59,8 +59,9 @@ function EmailStep({ onDone }: { onDone: (email: string) => void }) {
 
 function CodeStep({ email, onDone }: { email: string; onDone: () => void }) {
   const [left, setLeft] = useCountdown(60)
-  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<{ code: string }>({
+  const { control, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm<{ code: string }>({
     resolver: zodResolver(z.object({ code: otpSchema })),
+    defaultValues: { code: '' },
   })
   return (
     <form noValidate className="space-y-5" onSubmit={handleSubmit(async ({ code }) => {
@@ -71,7 +72,13 @@ function CodeStep({ email, onDone }: { email: string; onDone: () => void }) {
         setError('code', { message: isApiError(err) && err.status === 401 ? 'That code is incorrect or has expired.' : errorMessage(err) })
       }
     })}>
-      <OtpField autoFocus error={errors.code?.message} {...register('code')} />
+      <Controller
+        control={control}
+        name="code"
+        render={({ field }) => (
+          <OtpField autoFocus value={field.value} onChange={field.onChange} onBlur={field.onBlur} name={field.name} error={errors.code?.message} />
+        )}
+      />
       <Button type="submit" block size="lg" loading={isSubmitting}>Verify code</Button>
       <p className="text-center text-sm">
         {left > 0 ? <span className="text-ink-500" aria-live="polite">Resend code in {left}s</span> : (
@@ -96,7 +103,7 @@ function NewPasswordStep({ email, onExpired }: { email: string; onExpired: () =>
   })
   const pw = useWatch({ control, name: 'newPassword' })
   return (
-    <form noValidate className="space-y-5" onSubmit={handleSubmit(async ({ newPassword }) => {
+    <form noValidate className="space-y-4" onSubmit={handleSubmit(async ({ newPassword }) => {
       try {
         await authApi.resetPassword({ email, newPassword })
         toast.success('Password updated. Sign in with your new password.')

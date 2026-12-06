@@ -39,7 +39,6 @@ export default function LoginPage() {
       navigate(next === '/' && res.onboarding.nextStep === 'kyc' ? '/' : next, { replace: true })
     } catch (err) {
       if (isApiError(err) && err.code === 'ACCOUNT_SETUP_INCOMPLETE') {
-        // The API has just emailed a fresh code — resume signup at the verify step.
         navigate('/signup', { state: { email: v.email.trim(), step: 'verify' } })
         return
       }
@@ -49,23 +48,33 @@ export default function LoginPage() {
 
   return (
     <AuthLayout
-      title="Welcome back"
-      subtitle="Sign in to manage your salary splits."
-      footer={<>New to PaySplit? <Link to="/signup" className="font-semibold text-brand-700 hover:underline">Create an account</Link></>}
+      title="Welcome back!"
+      subtitle="Please enter your details, to log in to your account"
+      footer={
+        <div className="space-y-2">
+          <p>
+            Don&apos;t have an account?{' '}
+            <Link to="/signup" className="font-semibold text-[#33a7f5] hover:underline">Create One</Link>
+          </p>
+          <p className="text-xs text-ink-500">
+            Admin user? <Link to="/admin/login" className="font-medium text-ink-700 hover:underline">Sign in to Admin Portal</Link>
+          </p>
+        </div>
+      }
     >
       {params.get('reason') === 'expired' && (
         <Alert tone="info" className="mb-5" title="Your session ended">For your security, please sign in again.</Alert>
       )}
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-5">
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
         {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
-        <TextField label="Email address" type="email" autoComplete="email" required error={errors.email?.message} {...register('email')} />
-        <PasswordField label="Password" autoComplete="current-password" required error={errors.password?.message} {...register('password')} />
+        <TextField label="Email address" placeholder="Enter your email" type="email" autoComplete="email" required error={errors.email?.message} {...register('email')} />
+        <PasswordField label="Password" placeholder="Enter your password" autoComplete="current-password" required error={errors.password?.message} {...register('password')} />
         <div className="flex items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-sm text-ink-700">
-            <input type="checkbox" className="size-4 rounded border-ink-300 accent-brand-600" {...register('rememberMe')} />
-            Remember me for 30 days
+            <input type="checkbox" className="size-4 rounded border-ink-300 accent-[#33a7f5]" {...register('rememberMe')} />
+            Remember for 30 days
           </label>
-          <Link to="/forgot-password" className="text-sm font-semibold text-brand-700 hover:underline">Forgot password?</Link>
+          <Link to="/forgot-password" className="text-sm font-semibold text-[#33a7f5] hover:underline">Forgot password</Link>
         </div>
         <Button type="submit" block size="lg" loading={isSubmitting}>Sign in</Button>
       </form>

@@ -1,41 +1,94 @@
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { CashFlow } from '@/api/types'
 import { formatMoney } from '@/lib/money'
 import { formatPeriod } from '@/lib/format'
 
 const SERIES = [
-  { key: 'inflow', name: 'Salary in', color: '#157f3d' },
-  { key: 'toWallets', name: 'To wallets', color: '#4ba3f2' },
-  { key: 'toBeneficiaries', name: 'To beneficiaries', color: '#f5b82a' },
+  { key: 'toWallets', name: 'Wallets', color: '#33a7f5' },
+  { key: 'toBeneficiaries', name: 'Beneficiaries', color: '#101828' },
 ] as const
 
-/** Lazy-loaded: recharts is only fetched when the dashboard renders the chart. */
+/** Diverging cash-flow bar chart matching Figma (`Wallets` upward in blue, `Beneficiaries` downward in dark charcoal). */
 export default function CashFlowChart({ data }: { data: CashFlow }) {
-  const rows = data.buckets.map((b) => ({ ...b, label: data.granularity === 'month' ? formatPeriod(b.period) : b.period.slice(5) }))
+  const rows = data.buckets.map((b) => ({
+    period: b.period,
+    label: data.granularity === 'month' ? formatPeriod(b.period) : b.period.slice(5),
+    toWallets: b.toWallets,
+    toBeneficiariesNeg: -Math.abs(b.toBeneficiaries),
+    toBeneficiaries: b.toBeneficiaries,
+    inflow: b.inflow,
+  }))
+
   return (
     <figure>
       <div className="h-64 w-full" aria-hidden>
         <ResponsiveContainer>
-          <BarChart accessibilityLayer={false} data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2}>
-            <CartesianGrid vertical={false} stroke="#e4e7ec" />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#5b6474', fontSize: 12 }} />
-            <YAxis tickLine={false} axisLine={false} width={56} tick={{ fill: '#5b6474', fontSize: 12 }}
-              tickFormatter={(v: number) => formatMoney(v, 'NGN', { compact: true })} />
-            <Tooltip cursor={{ fill: '#f2f4f7' }} formatter={(v) => formatMoney(Number(v))}
-              contentStyle={{ borderRadius: 12, border: '1px solid #e4e7ec', fontSize: 13 }} />
-            <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} />
-            {SERIES.map((s) => <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} radius={[4, 4, 0, 0]} maxBarSize={18} />)}
+          <BarChart accessibilityLayer={false} data={rows} margin={{ top: 10, right: 8, left: 0, bottom: 0 }} stackOffset="sign">
+            <defs>
+              <linearGradient id="walletBarGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#33a7f5" stopOpacity={0.95} />
+                <stop offset="100%" stopColor="#d6edfd" stopOpacity={0.55} />
+              </linearGradient>
+              <linearGradient id="benBarGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#e4e7ec" stopOpacity={0.55} />
+                <stop offset="100%" stopColor="#101828" stopOpacity={0.95} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ebebeb" />
+            <XAxis dataKey="label" tickLine={false} axisLine={false} tick={{ fill: '#7c7c7c', fontSize: 12 }} />
+            <YAxis
+              tickLine={false}
+              axisLine={false}
+              width={60}
+              tick={{ fill: '#7c7c7c', fontSize: 11 }}
+              tickFormatter={(v: number) => `${v < 0 ? '-' : ''}${formatMoney(Math.abs(v), 'NGN', { compact: true })}`}
+            />
+            <ReferenceLine y={0} stroke="#d7d7d7" strokeDasharray="4 4" />
+            <Tooltip
+              cursor={{ fill: '#f5faff' }}
+              content={({ active, payload, label }) => {
+                if (!active || !payload?.length) return null
+                const row = payload[0]?.payload as (typeof rows)[number] | undefined
+                if (!row) return null
+                return (
+                  <div className="rounded-xl border border-ink-150 bg-white px-3.5 py-2.5 text-xs shadow-lg">
+                    <p className="mb-1.5 font-semibold text-ink-900">{label}</p>
+                    <p className="flex items-center gap-2 text-ink-700">
+                      <span className="size-2 rounded-full bg-[#33a7f5]" />
+                      Wallets: <strong className="tabular text-[#2986c4]">+{formatMoney(row.toWallets)}</strong>
+                    </p>
+                    <p className="mt-1 flex items-center gap-2 text-ink-700">
+                      <span className="size-2 rounded-full bg-ink-900" />
+                      Beneficiaries: <strong className="tabular text-ink-900">-{formatMoney(row.toBeneficiaries)}</strong>
+                    </p>
+                  </div>
+                )
+              }}
+            />
+            <Bar dataKey="toWallets" stackId="cashflow" name="Wallets" fill="url(#walletBarGrad)" radius={[8, 8, 0, 0]} maxBarSize={36} />
+            <Bar dataKey="toBeneficiariesNeg" stackId="cashflow" name="Beneficiaries" fill="url(#benBarGrad)" radius={[8, 8, 0, 0]} maxBarSize={36} />
           </BarChart>
         </ResponsiveContainer>
       </div>
       {/* Accessible equivalent of the chart. */}
       <figcaption className="sr-only">
         <table>
-          <caption>Salary in and split amounts by period</caption>
-          <thead><tr><th>Period</th>{SERIES.map((s) => <th key={s.key}>{s.name}</th>)}</tr></thead>
+          <caption>Salary allocation to wallets and beneficiaries by period</caption>
+          <thead>
+            <tr>
+              <th>Period</th>
+              {SERIES.map((s) => <th key={s.key}>{s.name}</th>)}
+              <th>Inflow</th>
+            </tr>
+          </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.period}><th>{r.label}</th>{SERIES.map((s) => <td key={s.key}>{formatMoney(r[s.key])}</td>)}</tr>
+              <tr key={r.period}>
+                <th>{r.label}</th>
+                <td>{formatMoney(r.toWallets)}</td>
+                <td>{formatMoney(r.toBeneficiaries)}</td>
+                <td>{formatMoney(r.inflow)}</td>
+              </tr>
             ))}
           </tbody>
         </table>

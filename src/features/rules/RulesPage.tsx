@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import * as DM from '@radix-ui/react-dropdown-menu'
-import { MoreVertical, Pencil, Play, Plus, Split, Trash2 } from 'lucide-react'
+import { Pause, Pencil, Play, Plus, Split, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { errorMessage } from '@/api/client'
 import { useDashboard, useDeleteRule, useRules, useRulesSummary, useRuns, useToggleRule } from '@/api/hooks'
@@ -37,7 +36,6 @@ export default function RulesPage() {
   const q = useRules({ status, search: debounced || undefined, page, limit: 10 })
   const dash = useDashboard()
 
-  // Deep links: /rules?new=1&destinationType=wallet&walletId=… (from "Save and create split rule")
   const creating = params.get('new') === '1'
   const preset: RulePreset = {
     destinationType: (params.get('destinationType') as RulePreset['destinationType']) ?? undefined,
@@ -53,15 +51,28 @@ export default function RulesPage() {
 
   return (
     <>
-      <PageHeader title="Split rules" description="Decide where every payday’s money goes. Rules run in priority order."
-        actions={<>
-          <Button variant="secondary" onClick={() => setRunOpen(true)} disabled={!canRun}><Play className="size-4" aria-hidden /> Run now</Button>
-          <Button onClick={() => setParams({ new: '1' })}><Plus className="size-4" aria-hidden /> New rule</Button>
-        </>} />
+      <PageHeader
+        title="Split Rules"
+        breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Split Rules' }]}
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => setRunOpen(true)} disabled={!canRun}>
+              <Play className="size-4" aria-hidden /> Run now
+            </Button>
+            <Button onClick={() => setParams({ new: '1' })}>
+              <Plus className="size-4" aria-hidden /> Add New Rule
+            </Button>
+          </>
+        }
+      />
 
       {dash.data && !verified && (
-        <Alert tone="info" className="mb-6" title="Your rules are saved but won’t run yet"
-          action={<Link to="/kyc" className="text-sm font-semibold underline">Verify identity</Link>}>
+        <Alert
+          tone="info"
+          className="mb-6"
+          title="Your rules are saved but won’t run yet"
+          action={<Link to="/kyc" className="text-sm font-semibold underline">Verify identity</Link>}
+        >
           Rules start moving money once your identity is verified.
         </Alert>
       )}
@@ -70,25 +81,51 @@ export default function RulesPage() {
 
       <Card className="mt-6">
         <div className="flex flex-col gap-3 px-5 pt-5 sm:flex-row sm:items-center sm:justify-between">
-          <Segmented label="Filter rules by status" value={status} onChange={(v) => { setStatus(v); setPage(1) }}
-            options={[{ value: 'all', label: 'All' }, { value: 'active', label: 'Active' }, { value: 'paused', label: 'Paused' }]} />
-          <SearchInput label="Search rules" value={search} onChange={(v) => { setSearch(v); setPage(1) }} />
+          <h2 className="text-base font-semibold text-ink-900">All Salary Rules</h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <SearchInput label="Search rules" placeholder="Search" value={search} onChange={(v) => { setSearch(v); setPage(1) }} />
+            <Segmented
+              label="Filter rules by status"
+              value={status}
+              onChange={(v) => { setStatus(v); setPage(1) }}
+              options={[
+                { value: 'all', label: 'All' },
+                { value: 'active', label: 'Active' },
+                { value: 'paused', label: 'Paused' },
+              ]}
+            />
+          </div>
         </div>
+
         <div className="mt-4">
-          {q.isPending ? <LoadingBlock label="Loading rules" />
-            : q.isError ? <ErrorState error={q.error} onRetry={() => q.refetch()} />
-            : q.data.data.length === 0 ? (
-              debounced || status !== 'all'
-                ? <EmptyState title="No matching rules" description="Try a different search or filter." />
-                : <EmptyState icon={<Split className="size-6" />} title="No split rules yet"
-                    description="Create your first rule, e.g. save 10% to an emergency wallet or send ₦100,000 to family."
-                    action={<Button onClick={() => setParams({ new: '1' })}><Plus className="size-4" aria-hidden /> Create a rule</Button>} />
+          {q.isPending ? (
+            <LoadingBlock label="Loading rules" />
+          ) : q.isError ? (
+            <ErrorState error={q.error} onRetry={() => q.refetch()} />
+          ) : q.data.data.length === 0 ? (
+            debounced || status !== 'all' ? (
+              <EmptyState title="No matching rules" description="Try a different search or filter." />
             ) : (
-              <>
-                <RuleTable rules={q.data.data} onEdit={setEditing} onDelete={setDeleting} />
-                <Pagination page={page} pages={q.data.pagination.pages} total={q.data.pagination.total} onPage={setPage} label="rules" />
-              </>
-            )}
+              <EmptyState
+                icon={<Split className="size-6" />}
+                title="No split rules yet"
+                description="Create your first rule, e.g. save 10% to an emergency wallet or send ₦100,000 to family."
+                action={<Button onClick={() => setParams({ new: '1' })}><Plus className="size-4" aria-hidden /> Create a rule</Button>}
+              />
+            )
+          ) : (
+            <>
+              <RuleTable rules={q.data.data} onEdit={setEditing} onDelete={setDeleting} />
+              <Pagination
+                page={page}
+                pages={q.data.pagination.pages}
+                total={q.data.pagination.total}
+                shown={q.data.data.length}
+                onPage={setPage}
+                label="rules"
+              />
+            </>
+          )}
         </div>
       </Card>
 
@@ -104,139 +141,184 @@ export default function RulesPage() {
 function SummaryCard() {
   const s = useRulesSummary()
   return (
-    <Card>
-      <CardHeader title="Salary allocation" description="How your active rules split one month’s salary." />
-      <div className="p-5">
-        {s.isPending ? <Skeleton className="h-24" />
-          : s.isError ? <ErrorState compact error={s.error} onRetry={() => s.refetch()} />
-          : (
-            <>
-              <dl className="mb-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <Figure label="Monthly salary" value={s.data.baselineSalary != null ? <Money kobo={s.data.baselineSalary} /> : <Link to="/settings?tab=salary" className="text-base text-brand-700 underline">Add salary</Link>} />
-                <Figure label="Allocated" value={<Money kobo={s.data.totalAllocated} />} sub={`${s.data.allocatedPercent}%`} />
-                <Figure label="Unallocated" value={<Money kobo={s.data.remainder} />} sub={`${s.data.remainderPercent}%`} />
-                <Figure label="Active rules" value={s.data.activeRules} />
-              </dl>
-              {s.data.overAllocated && (
-                <Alert tone="danger" className="mb-4" title="Your rules add up to more than your salary">
-                  Lower an amount or pause a rule — otherwise lower-priority rules will be skipped.
-                </Alert>
-              )}
-              {s.data.segments.length > 0 && <AllocationBar summary={s.data} />}
-            </>
-          )}
-      </div>
-    </Card>
-  )
-}
+    <div className="bg-kpi-tint rounded-2xl border border-[#e3effb] p-5 sm:p-6">
+      {s.isPending ? (
+        <Skeleton className="h-28" />
+      ) : s.isError ? (
+        <ErrorState compact error={s.error} onRetry={() => s.refetch()} />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-start justify-between gap-6">
+            <div>
+              <p className="text-xs font-medium text-ink-500">Monthly Salary Baseline</p>
+              <p className="mt-1 text-3xl font-bold tracking-tight text-ink-900 tabular">
+                {s.data.baselineSalary != null ? (
+                  <Money kobo={s.data.baselineSalary} />
+                ) : (
+                  <Link to="/settings?tab=salary" className="text-lg text-[#33a7f5] underline">Add salary</Link>
+                )}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-8">
+              <div>
+                <p className="text-xs font-medium text-ink-500">Total Allocated</p>
+                <p className="mt-1 text-xl font-bold text-ink-900 tabular"><Money kobo={s.data.totalAllocated} /></p>
+              </div>
+              <div>
+                <p className="text-xs font-medium text-ink-500">Spend Account Remainder</p>
+                <p className="mt-1 text-xl font-bold text-success-700 tabular"><Money kobo={s.data.remainder} /></p>
+              </div>
+            </div>
+          </div>
 
-function Figure({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium tracking-wide text-ink-500 uppercase">{label}</dt>
-      <dd className="mt-1 text-xl font-semibold">{value} {sub && <span className="text-sm font-normal text-ink-500">{sub}</span>}</dd>
+          <div className="mt-5 mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-medium text-ink-700">
+              Allocation Progress: <strong className="text-ink-900">{s.data.allocatedPercent}% of Salary</strong>
+            </span>
+            <span className="text-ink-500 tabular">
+              <Money kobo={s.data.remainder} /> unallocated
+            </span>
+          </div>
+
+          {s.data.overAllocated && (
+            <Alert tone="danger" className="mb-4" title="Your rules add up to more than your salary">
+              Lower an amount or pause a rule — otherwise lower-priority rules will be skipped.
+            </Alert>
+          )}
+          <AllocationBar summary={s.data} />
+        </>
+      )}
     </div>
   )
 }
 
-function RuleToggle({ r }: { r: SplitRule }) {
+function RuleToggleButton({ r }: { r: SplitRule }) {
   const toggle = useToggleRule()
+  const active = r.status === 'active'
   return (
-    <Switch
-      checked={r.status === 'active'}
-      label={`${r.status === 'active' ? 'Pause' : 'Resume'} ${r.name}`}
-      onCheckedChange={(on) => toggle.mutate({ id: r.id, status: on ? 'active' : 'paused' }, {
-        onSuccess: () => toast.success(on ? `${r.name} resumed` : `${r.name} paused`),
-        onError: (e) => toast.error(errorMessage(e)),
-      })}
-    />
-  )
-}
-
-function RuleMenu({ r, onEdit, onDelete }: { r: SplitRule; onEdit: (r: SplitRule) => void; onDelete: (r: SplitRule) => void }) {
-  return (
-    <DM.Root>
-      <DM.Trigger className="grid size-9 place-items-center rounded-md text-ink-500 hover:bg-ink-100" aria-label={`Actions for ${r.name}`}>
-        <MoreVertical className="size-4" aria-hidden />
-      </DM.Trigger>
-      <DM.Portal>
-        <DM.Content align="end" className="z-50 min-w-40 rounded-xl border border-ink-200 bg-white p-1.5 shadow-lg">
-          <DM.Item onSelect={() => onEdit(r)} className="flex h-10 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm outline-none data-[highlighted]:bg-ink-100">
-            <Pencil className="size-4" aria-hidden /> Edit
-          </DM.Item>
-          <DM.Item onSelect={() => onDelete(r)} className="flex h-10 cursor-pointer items-center gap-2 rounded-md px-2.5 text-sm text-danger-700 outline-none data-[highlighted]:bg-danger-50">
-            <Trash2 className="size-4" aria-hidden /> Delete
-          </DM.Item>
-        </DM.Content>
-      </DM.Portal>
-    </DM.Root>
+    <button
+      type="button"
+      onClick={() =>
+        toggle.mutate(
+          { id: r.id, status: active ? 'paused' : 'active' },
+          {
+            onSuccess: () => toast.success(active ? `${r.name} paused` : `${r.name} resumed`),
+            onError: (e) => toast.error(errorMessage(e)),
+          },
+        )
+      }
+      aria-label={`${active ? 'Pause' : 'Resume'} ${r.name}`}
+      title={active ? 'Pause rule' : 'Resume rule'}
+      className="grid size-8 place-items-center rounded-lg text-ink-600 hover:bg-ink-100"
+    >
+      {active ? <Pause className="size-4" aria-hidden /> : <Play className="size-4 text-[#33a7f5]" aria-hidden />}
+    </button>
   )
 }
 
 function RuleTable({ rules, onEdit, onDelete }: { rules: SplitRule[]; onEdit: (r: SplitRule) => void; onDelete: (r: SplitRule) => void }) {
+  const toggle = useToggleRule()
+
   return (
     <>
-    {/* Small screens: stacked cards so the toggle and actions stay reachable. */}
-    <ul className="divide-y divide-ink-200 border-t border-ink-200 md:hidden">
-      {rules.map((r) => (
-        <li key={r.id} className="flex items-start gap-3 px-5 py-4">
-          <Badge>#{r.priority}</Badge>
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-medium">{r.name}</p>
-            <p className="truncate text-xs text-ink-500">{r.destinationType === 'wallet' ? 'Wallet' : 'Beneficiary'} · {cleanName(r.destination.name)}</p>
-            <p className="mt-1 text-sm font-semibold">{r.displayValue}{r.method === 'percentage' && <span className="font-normal text-ink-500"> ≈ <Money kobo={r.plannedAmount} /></span>}</p>
-          </div>
-          <RuleToggle r={r} />
-          <RuleMenu r={r} onEdit={onEdit} onDelete={onDelete} />
-        </li>
-      ))}
-    </ul>
-    <div className="hidden overflow-x-auto md:block">
-      <table className="w-full text-left text-sm">
-        <caption className="sr-only">Split rules in priority order</caption>
-        <thead className="border-y border-ink-200 bg-ink-50 text-xs font-medium tracking-wide text-ink-500 uppercase">
-          <tr>
-            <th scope="col" className="px-5 py-3">Priority</th>
-            <th scope="col" className="px-3 py-3">Rule</th>
-            <th scope="col" className="hidden px-3 py-3 md:table-cell">Allocation</th>
-            <th scope="col" className="hidden px-3 py-3 lg:table-cell">This month</th>
-            <th scope="col" className="px-3 py-3">Active</th>
-            <th scope="col" className="px-5 py-3"><span className="sr-only">Actions</span></th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-ink-200">
-          {rules.map((r) => (
-            <tr key={r.id} className="align-middle">
-              <td className="px-5 py-3.5"><Badge>#{r.priority}</Badge></td>
-              <td className="px-3 py-3.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.destination.color ?? '#98a2b3' }} aria-hidden />
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-ink-900">{r.name}</p>
-                    <p className="truncate text-xs text-ink-500">
-                      {r.destinationType === 'wallet' ? 'Wallet' : 'Beneficiary'} · {cleanName(r.destination.name)}
-                      <span className="md:hidden"> · {r.displayValue}</span>
-                    </p>
-                    {r.destination.paused && <p className="text-xs text-warn-700">Destination paused — this rule is skipped</p>}
-                  </div>
-                </div>
-              </td>
-              <td className="hidden px-3 py-3.5 md:table-cell">
-                <p className="font-medium">{r.displayValue}</p>
-                {r.method === 'percentage' && <p className="text-xs text-ink-500">≈ <Money kobo={r.plannedAmount} /></p>}
-              </td>
-              <td className="hidden px-3 py-3.5 lg:table-cell"><Money kobo={r.allocatedThisMonth} /></td>
-              <td className="px-3 py-3.5">
-                <RuleToggle r={r} />
-              </td>
-              <td className="px-5 py-3.5 text-right">
-                <RuleMenu r={r} onEdit={onEdit} onDelete={onDelete} />
-              </td>
+      {/* Small screens: stacked cards */}
+      <ul className="divide-y divide-ink-150 border-t border-ink-150 md:hidden">
+        {rules.map((r) => (
+          <li key={r.id} className="flex items-start gap-3 px-5 py-4">
+            <Badge>#{r.priority}</Badge>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold text-ink-900">{r.name}</p>
+              <p className="truncate text-xs text-ink-500">
+                {cleanName(r.destination.name)} ({r.destinationType === 'wallet' ? 'wallet' : 'beneficiary'})
+              </p>
+              <p className="mt-1 text-sm font-semibold tabular">
+                {r.displayValue}
+                {r.method === 'percentage' && <span className="font-normal text-ink-500"> · <Money kobo={r.allocatedThisMonth} /></span>}
+              </p>
+            </div>
+            <Switch
+              checked={r.status === 'active'}
+              label={`${r.status === 'active' ? 'Pause' : 'Resume'} ${r.name}`}
+              onCheckedChange={(on) =>
+                toggle.mutate(
+                  { id: r.id, status: on ? 'active' : 'paused' },
+                  {
+                    onSuccess: () => toast.success(on ? `${r.name} resumed` : `${r.name} paused`),
+                    onError: (e) => toast.error(errorMessage(e)),
+                  },
+                )
+              }
+            />
+            <button type="button" onClick={() => onEdit(r)} aria-label={`Edit ${r.name}`} className="grid size-8 place-items-center rounded-lg text-ink-600 hover:bg-ink-100">
+              <Pencil className="size-4" aria-hidden />
+            </button>
+            <button type="button" onClick={() => onDelete(r)} aria-label={`Delete ${r.name}`} className="grid size-8 place-items-center rounded-lg text-danger-600 hover:bg-danger-50">
+              <Trash2 className="size-4" aria-hidden />
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      {/* Desktop Figma table */}
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">Split rules in priority order</caption>
+          <thead className="border-y border-ink-150 bg-[#fbfbfb] text-xs font-medium text-ink-500">
+            <tr>
+              <th scope="col" className="px-5 py-3 font-medium">Rule Name</th>
+              <th scope="col" className="px-3 py-3 font-medium">Destination</th>
+              <th scope="col" className="px-3 py-3 font-medium">Method</th>
+              <th scope="col" className="px-3 py-3 font-medium">Date Created</th>
+              <th scope="col" className="px-3 py-3 font-medium">Allocated This Month</th>
+              <th scope="col" className="px-5 py-3 text-right font-medium">Action</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody className="divide-y divide-ink-150">
+            {rules.map((r) => (
+              <tr key={r.id} className="align-middle hover:bg-ink-50">
+                <td className="px-5 py-3.5">
+                  <div className="flex items-center gap-2">
+                    <span className="size-2 shrink-0 rounded-full" style={{ background: r.destination.color ?? '#33a7f5' }} aria-hidden />
+                    <span className="font-medium text-ink-900">{r.name}</span>
+                    <Badge>#{r.priority}</Badge>
+                    {r.status === 'paused' && <StatusBadge status="paused" />}
+                  </div>
+                  {r.destination.paused && (
+                    <p className="mt-0.5 pl-4 text-xs text-warn-700">Destination paused — skipped on split</p>
+                  )}
+                </td>
+                <td className="px-3 py-3.5 text-ink-700">
+                  {cleanName(r.destination.name)} ({r.destinationType === 'wallet' ? 'wallet' : 'beneficiary'})
+                </td>
+                <td className="px-3 py-3.5 font-medium text-ink-900 tabular">{r.displayValue}</td>
+                <td className="px-3 py-3.5 text-xs whitespace-nowrap text-ink-500">{formatDateTime(r.createdAt)}</td>
+                <td className="px-3 py-3.5 font-semibold text-ink-900 tabular"><Money kobo={r.allocatedThisMonth} /></td>
+                <td className="px-5 py-3.5">
+                  <div className="flex items-center justify-end gap-1">
+                    <RuleToggleButton r={r} />
+                    <button
+                      type="button"
+                      onClick={() => onEdit(r)}
+                      aria-label={`Edit ${r.name}`}
+                      className="grid size-8 place-items-center rounded-lg text-ink-600 hover:bg-ink-100"
+                    >
+                      <Pencil className="size-4" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(r)}
+                      aria-label={`Delete ${r.name}`}
+                      className="grid size-8 place-items-center rounded-lg text-danger-600 hover:bg-danger-50"
+                    >
+                      <Trash2 className="size-4" aria-hidden />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </>
   )
 }
@@ -244,14 +326,21 @@ function RuleTable({ rules, onEdit, onDelete }: { rules: SplitRule[]; onEdit: (r
 function DeleteRule({ rule, onClose }: { rule?: SplitRule; onClose: () => void }) {
   const del = useDeleteRule()
   return (
-    <ConfirmDialog open={!!rule} onOpenChange={(o) => !o && onClose()}
+    <ConfirmDialog
+      open={!!rule}
+      onOpenChange={(o) => !o && onClose()}
       title={`Delete “${rule?.name}”?`}
       description="Future salaries won’t be split to this destination. Past transactions are kept."
-      confirmLabel="Delete rule" loading={del.isPending}
-      onConfirm={() => rule && del.mutate(rule.id, {
-        onSuccess: () => { toast.success('Rule deleted'); onClose() },
-        onError: (e) => toast.error(errorMessage(e)),
-      })} />
+      confirmLabel="Delete rule"
+      loading={del.isPending}
+      onConfirm={() =>
+        rule &&
+        del.mutate(rule.id, {
+          onSuccess: () => { toast.success('Rule deleted'); onClose() },
+          onError: (e) => toast.error(errorMessage(e)),
+        })
+      }
+    />
   )
 }
 
@@ -262,30 +351,37 @@ function SplitHistory() {
     <Card className="mt-6">
       <CardHeader title="Split history" description="Every automatic and manual run, newest first." />
       <div className="mt-3">
-        {q.isPending ? <LoadingBlock rows={2} label="Loading split history" />
-          : q.isError ? <ErrorState compact error={q.error} onRetry={() => q.refetch()} />
-          : q.data.data.length === 0 ? <EmptyState title="No splits yet" description="Your first split runs when your salary arrives." />
-          : (
-            <>
-              <ul className="divide-y divide-ink-200 border-t border-ink-200">
-                {q.data.data.map((r) => (
-                  <li key={r.id}>
-                    <Link to={`/split-runs/${r.id}`} className="flex flex-wrap items-center gap-3 px-5 py-3.5 hover:bg-ink-50">
-                      <div className="min-w-0 flex-1 basis-48">
-                        <p className="text-sm font-medium">{r.trigger === 'auto' ? 'Automatic split' : 'Run now'} of <Money kobo={r.baseAmount} /></p>
-                        <p className="text-xs text-ink-500">{formatDateTime(r.createdAt)}{r.skipped.length > 0 && ` · ${r.skipped.length} skipped`}</p>
-                      </div>
-                      <span className="hidden text-right text-xs text-ink-600 sm:block">
-                        <Money kobo={r.toWallets} /> to wallets<br /><Money kobo={r.toBeneficiaries} /> to beneficiaries
-                      </span>
-                      <StatusBadge status={r.status} />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <Pagination page={page} pages={q.data.pagination.pages} total={q.data.pagination.total} onPage={setPage} label="runs" />
-            </>
-          )}
+        {q.isPending ? (
+          <LoadingBlock rows={2} label="Loading split history" />
+        ) : q.isError ? (
+          <ErrorState compact error={q.error} onRetry={() => q.refetch()} />
+        ) : q.data.data.length === 0 ? (
+          <EmptyState title="No splits yet" description="Your first split runs when your salary arrives." />
+        ) : (
+          <>
+            <ul className="divide-y divide-ink-150 border-t border-ink-150">
+              {q.data.data.map((r) => (
+                <li key={r.id}>
+                  <Link to={`/split-runs/${r.id}`} className="flex flex-wrap items-center gap-3 px-5 py-3.5 hover:bg-ink-50">
+                    <div className="min-w-0 flex-1 basis-48">
+                      <p className="text-sm font-medium text-ink-900">
+                        {r.trigger === 'auto' ? 'Automatic split' : 'Run now'} of <Money kobo={r.baseAmount} />
+                      </p>
+                      <p className="text-xs text-ink-500">
+                        {formatDateTime(r.createdAt)}{r.skipped.length > 0 && ` · ${r.skipped.length} skipped`}
+                      </p>
+                    </div>
+                    <span className="hidden text-right text-xs text-ink-600 sm:block">
+                      <Money kobo={r.toWallets} /> to wallets<br /><Money kobo={r.toBeneficiaries} /> to beneficiaries
+                    </span>
+                    <StatusBadge status={r.status} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Pagination page={page} pages={q.data.pagination.pages} total={q.data.pagination.total} shown={q.data.data.length} onPage={setPage} label="runs" />
+          </>
+        )}
       </div>
     </Card>
   )

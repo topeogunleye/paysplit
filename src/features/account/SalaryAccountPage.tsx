@@ -26,7 +26,7 @@ export default function SalaryAccountPage() {
   const [sim, setSim] = useState(false)
   return (
     <>
-      <PageHeader title="Salary account" description="Your dedicated account for receiving salary. Share it with your employer or payroll team." />
+      <PageHeader title="Salary account" breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Salary Account' }]} description="Your dedicated account for receiving salary. Share it with your employer or payroll team." />
       {q.isPending ? <Card><LoadingBlock /></Card>
         : q.isError ? <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>
         : (

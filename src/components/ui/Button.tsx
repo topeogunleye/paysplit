@@ -2,19 +2,21 @@ import { forwardRef, type ButtonHTMLAttributes } from 'react'
 import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/cn'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'
+type Variant = 'primary' | 'secondary' | 'outlineBrand' | 'darkOutline' | 'ghost' | 'danger' | 'link'
 type Size = 'sm' | 'md' | 'lg'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-600/50',
-  secondary: 'bg-white text-ink-900 border border-ink-300 hover:bg-ink-50 disabled:text-ink-500',
-  ghost: 'text-ink-700 hover:bg-ink-100 disabled:text-ink-500',
+  primary: 'bg-[#33a7f5] text-white hover:bg-[#2986c4] disabled:bg-[#ebf6fe] disabled:text-[#33a7f5]',
+  secondary: 'bg-white text-ink-900 border border-ink-200 hover:bg-ink-50 disabled:text-ink-400',
+  outlineBrand: 'bg-white text-[#33a7f5] border border-[#33a7f5] hover:bg-[#ebf6fe] disabled:opacity-50',
+  darkOutline: 'bg-white/10 text-white border border-white/25 hover:bg-white/20 disabled:opacity-50',
+  ghost: 'text-ink-700 hover:bg-ink-100 disabled:text-ink-400',
   danger: 'bg-danger-600 text-white hover:bg-danger-700 disabled:bg-danger-600/50',
-  link: 'text-brand-700 underline-offset-4 hover:underline p-0 h-auto',
+  link: 'text-[#33a7f5] underline-offset-4 hover:underline p-0 h-auto',
 }
-// min 44px tall at md/lg for comfortable touch targets (WCAG 2.5.8 needs 24px; we go further).
+
 const sizes: Record<Size, string> = {
-  sm: 'h-9 px-3 text-sm gap-1.5',
+  sm: 'h-9 px-3.5 text-sm gap-1.5',
   md: 'h-11 px-4 text-sm gap-2',
   lg: 'h-12 px-5 text-base gap-2',
 }
@@ -37,7 +39,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex items-center justify-center rounded-lg font-semibold transition-colors disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center rounded-xl font-semibold transition-colors disabled:cursor-not-allowed',
         variant !== 'link' && sizes[size],
         variants[variant],
         block && 'w-full',

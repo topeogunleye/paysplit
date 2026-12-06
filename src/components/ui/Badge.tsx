@@ -4,10 +4,10 @@ import { cn } from '@/lib/cn'
 export type Tone = 'neutral' | 'success' | 'warn' | 'danger' | 'info'
 const tones: Record<Tone, string> = {
   neutral: 'bg-ink-100 text-ink-700',
-  success: 'bg-brand-50 text-brand-700',
+  success: 'bg-success-50 text-success-700',
   warn: 'bg-warn-50 text-warn-700',
-  danger: 'bg-danger-50 text-danger-700',
-  info: 'bg-info-50 text-info-700',
+  danger: 'bg-danger-50 text-danger-600',
+  info: 'bg-brand-50 text-brand-700',
 }
 
 export function Badge({ tone = 'neutral', children, className, dot }: { tone?: Tone; children: ReactNode; className?: string; dot?: boolean }) {
@@ -20,7 +20,7 @@ export function Badge({ tone = 'neutral', children, className, dot }: { tone?: T
 }
 
 const TX_STATUS: Record<string, [Tone, string]> = {
-  success: ['success', 'Successful'],
+  success: ['success', 'Success'],
   pending: ['warn', 'Pending'],
   processing: ['warn', 'Processing'],
   retrying: ['warn', 'Retrying'],
@@ -29,11 +29,15 @@ const TX_STATUS: Record<string, [Tone, string]> = {
   active: ['success', 'Active'],
   paused: ['neutral', 'Paused'],
   completed: ['success', 'Completed'],
+  approved: ['success', 'Approved'],
+  verified: ['success', 'Verified'],
   partial: ['warn', 'Partial'],
+  unavailable: ['danger', 'Unavailable'],
+  available: ['success', 'Available'],
 }
 
 /** Status is always conveyed with text, never colour alone (WCAG 1.4.1). */
-export function StatusBadge({ status }: { status: string }) {
-  const [tone, label] = TX_STATUS[status] ?? ['neutral', status.replace(/_/g, ' ')]
-  return <Badge tone={tone} dot>{label}</Badge>
+export function StatusBadge({ status, dot = false }: { status: string; dot?: boolean }) {
+  const [tone, label] = TX_STATUS[status.toLowerCase()] ?? ['neutral', status.replace(/_/g, ' ')]
+  return <Badge tone={tone} dot={dot}>{label}</Badge>
 }

@@ -1,14 +1,14 @@
-import { useRef, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { useQueryClient } from '@tanstack/react-query'
-import { Camera, Lock } from 'lucide-react'
+import { Camera, Check, ChevronRight, Copy, HelpCircle, Lock, Wallet as WalletIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { accountApi, authApi } from '@/api/endpoints'
 import { errorMessage, isApiError } from '@/api/client'
-import { qk, useIncome, usePreferences, useProfile, useSaveIncome } from '@/api/hooks'
+import { qk, useIncome, usePreferences, useProfile, useSalaryAccount, useSaveIncome, useWallets } from '@/api/hooks'
 import type { Channel, NotificationPreferences, Profile, Topic } from '@/api/types'
 import { replaceToken } from '@/auth/session'
 import { useSignOut } from '@/auth/useSignOut'
@@ -18,62 +18,68 @@ import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { ConfirmDialog } from '@/components/ui/Dialog'
 import { PasswordField, SelectField, TextField } from '@/components/ui/Field'
+import { Money } from '@/components/ui/Money'
 import { MoneyField } from '@/components/ui/MoneyField'
 import { PageHeader } from '@/components/ui/PageHeader'
+import { Segmented } from '@/components/ui/Segmented'
 import { Alert, ErrorState, LoadingBlock } from '@/components/ui/States'
 import { Switch } from '@/components/ui/Switch'
-import { Tabs } from '@/components/ui/Tabs'
+import { cn } from '@/lib/cn'
 import { formatDate, ordinal } from '@/lib/format'
 import { groupDigits, koboToInput, parseNairaToKobo } from '@/lib/money'
 import { matchPasswords, nameSchema, passwordSchema } from '@/lib/validation'
+import { walletPalette } from '@/lib/walletTheme'
 import { PasswordChecklist } from '@/features/auth/components'
 
-const TABS = [
-  { value: 'profile', label: 'Profile' },
-  { value: 'salary', label: 'Salary income' },
-  { value: 'security', label: 'Security' },
-  { value: 'notifications', label: 'Notifications' },
-] as const
-type Tab = (typeof TABS)[number]['value']
-
 export default function SettingsPage() {
-  const [params, setParams] = useSearchParams()
-  const tab = (TABS.find((t) => t.value === params.get('tab'))?.value ?? 'profile') as Tab
+  const [params] = useSearchParams()
+  const tab = params.get('tab')
+  const salaryRef = useRef<HTMLDivElement>(null)
+  const securityRef = useRef<HTMLDivElement>(null)
+  const notifRef = useRef<HTMLDivElement>(null)
+  const q = useProfile()
+
+  useEffect(() => {
+    const map = { salary: salaryRef, security: securityRef, notifications: notifRef }
+    const target = tab && tab in map ? map[tab as keyof typeof map].current : null
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [tab])
+
   return (
     <>
-      <PageHeader title="Settings" description="Manage your profile, salary, security and notifications." />
-      <Tabs label="Settings sections" tabs={[...TABS]} value={tab} onChange={(v) => setParams({ tab: v }, { replace: true })}>
-        {tab === 'profile' && <ProfileTab />}
-        {tab === 'salary' && <SalaryTab />}
-        {tab === 'security' && <SecurityTab />}
-        {tab === 'notifications' && <NotificationsTab />}
-      </Tabs>
+      <PageHeader
+        title="Profile & Setting"
+        breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Profile & Setting' }]}
+      />
+
+      {q.isPending ? (
+        <Card><LoadingBlock rows={5} /></Card>
+      ) : q.isError ? (
+        <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[310px_1fr]">
+          <LeftColumn p={q.data} />
+          <div className="space-y-6">
+            <PersonalDetailsCard p={q.data} />
+            <div ref={salaryRef}><SalaryIncomeCard /></div>
+            <div ref={notifRef}><NotificationsCard /></div>
+            <div ref={securityRef}><SecurityCard p={q.data} /></div>
+          </div>
+        </div>
+      )}
     </>
   )
 }
 
-// ---------- Profile ----------
-function ProfileTab() {
-  const q = useProfile()
-  if (q.isPending) return <Card><LoadingBlock /></Card>
-  if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>
-  return <ProfileForm p={q.data} />
-}
-
-const profileSchema = z.object({
-  firstName: nameSchema('first name'),
-  lastName: nameSchema('last name'),
-  phoneNumber: z.string().trim().regex(/^\+?[\d\s-]{7,16}$/, 'Enter a valid phone number').or(z.literal('')),
-})
-
-function ProfileForm({ p }: { p: Profile }) {
+function LeftColumn({ p }: { p: Profile }) {
   const qc = useQueryClient()
+  const salaryAcct = useSalaryAccount()
+  const wallets = useWallets()
   const fileRef = useRef<HTMLInputElement>(null)
   const [uploading, setUploading] = useState(false)
-  const { register, handleSubmit, setError, reset, formState: { errors, isSubmitting, isDirty } } = useForm<z.infer<typeof profileSchema>>({
-    resolver: zodResolver(profileSchema),
-    defaultValues: { firstName: p.user.firstName, lastName: p.user.lastName, phoneNumber: p.user.phoneNumber ?? '' },
-  })
+  const [copiedId, setCopiedId] = useState(false)
+  const [copiedAcct, setCopiedAcct] = useState(false)
+
   const refresh = () => { qc.invalidateQueries({ queryKey: qk.profile }); qc.invalidateQueries({ queryKey: qk.me }) }
 
   async function upload(file?: File) {
@@ -88,31 +94,164 @@ function ProfileForm({ p }: { p: Profile }) {
     finally { setUploading(false); if (fileRef.current) fileRef.current.value = '' }
   }
 
+  const acct = salaryAcct.data
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-      <Card className="p-5 text-center">
-        <Avatar src={p.user.profileImageUrl} first={p.user.firstName} last={p.user.lastName} size={88} className="mx-auto" />
-        <p className="mt-3 font-semibold">{p.user.firstName} {p.user.lastName}</p>
-        <p className="text-sm text-ink-500">{p.user.email}</p>
-        <div className="mt-3 flex justify-center gap-2">
-          <Badge tone={p.user.kycStatus === 'approved' ? 'success' : 'warn'} dot>{p.user.kycStatus === 'approved' ? 'Verified' : 'Not verified'}</Badge>
-          <Badge>Tier {p.tier}</Badge>
+    <div className="space-y-4">
+      <div className="bg-kpi-tint rounded-2xl border border-[#e3effb] p-5">
+        <div className="flex items-center gap-3.5">
+          <Avatar src={p.user.profileImageUrl} first={p.user.firstName} last={p.user.lastName} size={56} />
+          <div className="min-w-0">
+            <p className="truncate text-lg font-bold text-ink-900">{p.user.firstName} {p.user.lastName}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-medium text-ink-500">Tier {p.tier}</span>
+              <Badge tone={p.user.kycStatus === 'approved' ? 'success' : 'warn'}>
+                {p.user.kycStatus === 'approved' ? 'Verified' : 'Unverified'}
+              </Badge>
+            </div>
+          </div>
         </div>
-        <div className="mt-4 flex justify-center gap-2">
-          <Button variant="secondary" size="sm" loading={uploading} onClick={() => fileRef.current?.click()}><Camera className="size-4" aria-hidden /> Change photo</Button>
-          {p.user.profileImageUrl && <Button variant="ghost" size="sm" onClick={async () => {
-            try { await accountApi.removeAvatar(); refresh(); toast.success('Photo removed') } catch (e) { toast.error(errorMessage(e)) }
-          }}>Remove</Button>}
+
+        <dl className="mt-5 space-y-2 border-t border-[#e3effb] pt-4 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <dt className="text-ink-500">Account ID:</dt>
+            <dd className="flex items-center gap-1.5 font-mono font-semibold text-ink-900">
+              {p.accountId}
+              <button
+                type="button"
+                aria-label="Copy account ID"
+                onClick={() => navigator.clipboard.writeText(p.accountId).then(() => { setCopiedId(true); toast.success('Account ID copied'); setTimeout(() => setCopiedId(false), 1800) }, () => toast.error('Could not copy'))}
+                className="grid size-6 place-items-center rounded hover:bg-white"
+              >
+                {copiedId ? <Check className="size-3.5 text-success-700" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+              </button>
+            </dd>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <dt className="text-ink-500">Member since:</dt>
+            <dd className="font-medium text-ink-900">{formatDate(p.memberSince)}</dd>
+          </div>
+        </dl>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button variant="outlineBrand" size="sm" block loading={uploading} onClick={() => fileRef.current?.click()}>
+            <Camera className="size-4" aria-hidden /> Change profile photo
+          </Button>
+          {p.user.profileImageUrl && (
+            <Button
+              variant="ghost"
+              size="sm"
+              block
+              onClick={async () => {
+                try { await accountApi.removeAvatar(); refresh(); toast.success('Photo removed') }
+                catch (e) { toast.error(errorMessage(e)) }
+              }}
+            >
+              Remove photo
+            </Button>
+          )}
           <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => upload(e.target.files?.[0])} />
         </div>
-        <dl className="mt-5 space-y-2 border-t border-ink-200 pt-4 text-left text-sm">
-          <div className="flex justify-between"><dt className="text-ink-500">Account ID</dt><dd className="font-mono text-xs">{p.accountId}</dd></div>
-          <div className="flex justify-between"><dt className="text-ink-500">Member since</dt><dd>{formatDate(p.memberSince)}</dd></div>
-        </dl>
+      </div>
+
+      <Card className="p-5">
+        <h2 className="text-sm font-semibold text-ink-900">Account Details</h2>
+        <div className="mt-3 rounded-xl border border-ink-150 bg-[#fbfbfb] p-3.5">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="text-xs text-ink-500">Account Number:</p>
+              <p className="mt-0.5 text-xl font-bold tracking-tight text-ink-900 tabular">
+                {acct?.accountNumber ?? 'Issued after KYC'}
+              </p>
+            </div>
+            {acct?.accountNumber && (
+              <button
+                type="button"
+                aria-label="Copy salary account number"
+                onClick={() => navigator.clipboard.writeText(acct.accountNumber!).then(() => { setCopiedAcct(true); toast.success('Account number copied'); setTimeout(() => setCopiedAcct(false), 1800) }, () => toast.error('Could not copy'))}
+                className="grid size-7 place-items-center rounded-md hover:bg-ink-100"
+              >
+                {copiedAcct ? <Check className="size-3.5 text-success-700" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+              </button>
+            )}
+          </div>
+          <dl className="mt-3 space-y-1.5 text-xs">
+            <div><dt className="text-ink-500">Account Name:</dt><dd className="font-semibold text-ink-900">{acct?.accountName ?? `${p.user.firstName} ${p.user.lastName}`}</dd></div>
+            <div><dt className="text-ink-500">Bank Name:</dt><dd className="font-semibold text-ink-900">{acct?.bankName ?? 'Providus Bank / PaySplit'}</dd></div>
+          </dl>
+        </div>
       </Card>
-      <Card className="p-5 sm:p-6">
-        <h2 className="mb-5 font-semibold">Personal details</h2>
-        <form noValidate className="space-y-5" onSubmit={handleSubmit(async (v) => {
+
+      <Card className="p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-ink-900">Wallets</h2>
+          <Link to="/destinations?tab=wallets" className="text-xs font-semibold text-[#33a7f5] hover:underline">View all</Link>
+        </div>
+        {(wallets.data ?? []).length === 0 ? (
+          <p className="text-xs text-ink-500">No wallets created yet.</p>
+        ) : (
+          <ul className="space-y-2.5">
+            {(wallets.data ?? []).slice(0, 3).map((w) => {
+              const pal = walletPalette(w.accentColor, w.accentHex)
+              return (
+                <li key={w.id}>
+                  <Link to={`/wallets/${w.id}`} className={cn('flex items-center gap-3 rounded-xl border p-2.5 text-xs hover:shadow-xs', pal.bg, pal.border)}>
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg text-white" style={{ background: pal.iconBg }} aria-hidden>
+                      <WalletIcon className="size-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-ink-900">{w.name}</span>
+                      <span className="block truncate text-[11px] text-ink-500">{w.category.name}</span>
+                    </span>
+                    <span className="font-bold text-ink-900 tabular"><Money kobo={w.balance} currency={w.currency} /></span>
+                    <ChevronRight className="size-3.5 text-ink-400" aria-hidden />
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="p-5">
+        <div className="flex items-start gap-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-[#33a7f5]" aria-hidden>
+            <HelpCircle className="size-4" />
+          </span>
+          <div>
+            <h2 className="text-sm font-semibold text-ink-900">Here to help</h2>
+            <p className="mt-1 text-xs text-ink-500">Questions about your account or salary routing? View your dedicated account &amp; sandbox tools.</p>
+            <Link to="/account" className="mt-2 inline-block text-xs font-semibold text-[#33a7f5] hover:underline">
+              Open Salary Account →
+            </Link>
+          </div>
+        </div>
+      </Card>
+    </div>
+  )
+}
+
+const profileSchema = z.object({
+  firstName: nameSchema('first name'),
+  lastName: nameSchema('last name'),
+  phoneNumber: z.string().trim().regex(/^\+?[\d\s-]{7,16}$/, 'Enter a valid phone number').or(z.literal('')),
+})
+
+function PersonalDetailsCard({ p }: { p: Profile }) {
+  const qc = useQueryClient()
+  const { register, handleSubmit, setError, reset, formState: { errors, isSubmitting, isDirty } } = useForm<z.infer<typeof profileSchema>>({
+    resolver: zodResolver(profileSchema),
+    defaultValues: { firstName: p.user.firstName, lastName: p.user.lastName, phoneNumber: p.user.phoneNumber ?? '' },
+  })
+  const refresh = () => { qc.invalidateQueries({ queryKey: qk.profile }); qc.invalidateQueries({ queryKey: qk.me }) }
+
+  return (
+    <Card className="p-5 sm:p-6">
+      <h2 className="mb-4 text-base font-semibold text-ink-900">Personal details</h2>
+      <form
+        noValidate
+        className="space-y-4"
+        onSubmit={handleSubmit(async (v) => {
           try {
             await accountApi.updateMe({
               ...(p.namesLocked ? {} : { firstName: v.firstName.trim(), lastName: v.lastName.trim() }),
@@ -123,33 +262,39 @@ function ProfileForm({ p }: { p: Profile }) {
             if (isApiError(err) && err.code === 'INVALID_PHONE') setError('phoneNumber', { message: err.message })
             else setError('root', { message: errorMessage(err) })
           }
-        })}>
-          {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
-          {p.namesLocked && <Alert tone="info"><Lock className="mr-1 inline size-3.5" aria-hidden />Your name is locked because it was verified against your ID.</Alert>}
-          <div className="grid gap-5 sm:grid-cols-2">
-            <TextField label="First name" autoComplete="given-name" readOnly={p.namesLocked} error={errors.firstName?.message} {...register('firstName')} />
-            <TextField label="Last name" autoComplete="family-name" readOnly={p.namesLocked} error={errors.lastName?.message} {...register('lastName')} />
-          </div>
+        })}
+      >
+        {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
+        {p.namesLocked && (
+          <Alert tone="info">
+            <Lock className="mr-1 inline size-3.5" aria-hidden />
+            Your name is locked because it was verified against your ID.
+          </Alert>
+        )}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField label="First name" autoComplete="given-name" readOnly={p.namesLocked} error={errors.firstName?.message} {...register('firstName')} />
+          <TextField label="Last name" autoComplete="family-name" readOnly={p.namesLocked} error={errors.lastName?.message} {...register('lastName')} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
           <TextField label="Email address" value={p.user.email} readOnly disabled hint="Contact support to change your email." />
-          <TextField label="Phone number" type="tel" autoComplete="tel" error={errors.phoneNumber?.message} {...register('phoneNumber')} />
-          <Button type="submit" loading={isSubmitting} disabled={!isDirty}>Save changes</Button>
-        </form>
-      </Card>
-    </div>
+          <TextField label="Phone Number" type="tel" autoComplete="tel" error={errors.phoneNumber?.message} {...register('phoneNumber')} />
+        </div>
+        <Button type="submit" size="sm" loading={isSubmitting} disabled={!isDirty}>Save changes</Button>
+      </form>
+    </Card>
   )
 }
 
-// ---------- Salary ----------
 const incomeSchema = z.object({
   employerName: z.string().trim().min(1, 'Enter your employer’s name').max(120, 'Keep it under 120 characters'),
   monthly: z.string().refine((v) => (parseNairaToKobo(v) ?? 0) >= 100, 'Enter your monthly salary, e.g. 600,000'),
   paydayDay: z.string().min(1, 'Choose your payday'),
 })
 
-function SalaryTab() {
+function SalaryIncomeCard() {
   const q = useIncome()
-  if (q.isPending) return <Card><LoadingBlock /></Card>
-  if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>
+  if (q.isPending) return <Card className="p-5"><LoadingBlock rows={2} /></Card>
+  if (q.isError) return <Card className="p-5"><ErrorState compact error={q.error} onRetry={() => q.refetch()} /></Card>
   return <SalaryForm key={q.data?.updatedAt ?? 'new'} income={q.data} />
 }
 
@@ -164,51 +309,128 @@ function SalaryForm({ income }: { income: ReturnType<typeof useIncome>['data'] }
     },
   })
   return (
-    <Card className="max-w-2xl p-5 sm:p-6">
-      <h2 className="font-semibold">Salary income source</h2>
-      <p className="mt-1 text-sm text-ink-500">We use this to plan your split and show your next expected payday. It’s an estimate — splits only run once salary actually arrives.</p>
-      <form noValidate className="mt-5 space-y-5" onSubmit={handleSubmit(async (v) => {
-        try {
-          await save.mutateAsync({ employerName: v.employerName.trim(), monthlyAmount: parseNairaToKobo(v.monthly)!, paydayDay: Number(v.paydayDay) })
-          toast.success('Salary details saved')
-        } catch (err) { setError('root', { message: errorMessage(err) }) }
-      })}>
+    <Card className="p-5 sm:p-6">
+      <h2 className="text-base font-semibold text-ink-900">Salary Income Source</h2>
+      <p className="mt-1 text-xs text-ink-500">Used to plan your split and show your next expected payday.</p>
+      <form
+        noValidate
+        className="mt-4 space-y-4"
+        onSubmit={handleSubmit(async (v) => {
+          try {
+            await save.mutateAsync({ employerName: v.employerName.trim(), monthlyAmount: parseNairaToKobo(v.monthly)!, paydayDay: Number(v.paydayDay) })
+            toast.success('Salary details saved')
+          } catch (err) { setError('root', { message: errorMessage(err) }) }
+        })}
+      >
         {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
         <TextField label="Employer" autoComplete="organization" required error={errors.employerName?.message} {...register('employerName')} />
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Controller control={control} name="monthly" render={({ field }) => (
-            <MoneyField label="Monthly salary (after tax)" required value={field.value} onChange={field.onChange} onBlur={field.onBlur} error={errors.monthly?.message} />
-          )} />
-          <SelectField label="Payday" placeholder="Day of the month" required error={errors.paydayDay?.message}
-            hint="For short months we use the last day." {...register('paydayDay')}>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Controller
+            control={control}
+            name="monthly"
+            render={({ field }) => (
+              <MoneyField label="Monthly Salary Amount" required value={field.value} onChange={field.onChange} onBlur={field.onBlur} error={errors.monthly?.message} />
+            )}
+          />
+          <SelectField label="Expected Payday Day of Month" placeholder="Day of the month" required error={errors.paydayDay?.message} {...register('paydayDay')}>
             {Array.from({ length: 31 }, (_, i) => <option key={i + 1} value={i + 1}>{ordinal(i + 1)}</option>)}
           </SelectField>
         </div>
-        {income && <p className="text-sm text-ink-600">Next expected payday: <strong>{formatDate(income.nextPayday)}</strong></p>}
-        <Button type="submit" loading={isSubmitting} disabled={!isDirty}>Save salary details</Button>
+        {income && <p className="text-xs text-ink-500">Next expected payday: <strong className="text-ink-900">{formatDate(income.nextPayday)}</strong></p>}
+        <Button type="submit" size="sm" loading={isSubmitting} disabled={!isDirty}>Save salary details</Button>
       </form>
     </Card>
   )
 }
 
-// ---------- Security ----------
-const pwSchema = z.object({ currentPassword: z.string().min(1, 'Enter your current password'), newPassword: passwordSchema, confirmPassword: z.string().min(1, 'Confirm your new password') })
-  .superRefine(matchPasswords<{ newPassword: string; confirmPassword: string }>('newPassword'))
+const CHANNELS: { key: Channel; label: string }[] = [
+  { key: 'push', label: 'Push Notifications' },
+  { key: 'sms', label: 'SMS Alerts' },
+  { key: 'email', label: 'Email Notifications' },
+]
 
-function SecurityTab() {
-  const profile = useProfile()
+function NotificationsCard() {
+  const q = usePreferences()
+  const qc = useQueryClient()
+  const [channel, setChannel] = useState<Channel>('email')
+
+  if (q.isPending) return <Card className="p-5"><LoadingBlock rows={2} /></Card>
+  if (q.isError) return <Card className="p-5"><ErrorState compact error={q.error} onRetry={() => q.refetch()} /></Card>
+  const prefs = q.data
+  const topics = Object.keys(prefs.topics) as Topic[]
+
+  async function toggle(ch: Channel, topic: Topic, on: boolean) {
+    const prev = qc.getQueryData<NotificationPreferences>(qk.prefs)
+    qc.setQueryData<NotificationPreferences>(qk.prefs, (d) => d && ({ ...d, preferences: { ...d.preferences, [ch]: { ...d.preferences[ch], [topic]: on } } }))
+    try {
+      await accountApi.updatePreferences({ [ch]: { [topic]: on } })
+    } catch (err) {
+      qc.setQueryData(qk.prefs, prev)
+      toast.error(errorMessage(err))
+    }
+  }
+
+  return (
+    <Card className="p-5 sm:p-6">
+      <h2 className="text-base font-semibold text-ink-900">Notifications</h2>
+      <div className="mt-3">
+        <Segmented
+          label="Notification channel"
+          value={channel}
+          onChange={setChannel}
+          options={CHANNELS.map((c) => ({ value: c.key, label: c.label }))}
+        />
+      </div>
+      {!prefs.deliveredChannels.includes(channel) && (
+        <p className="mt-2.5 text-xs text-ink-500">Email delivery is live today; push &amp; SMS choices are saved for launch.</p>
+      )}
+      <ul className="mt-4 divide-y divide-ink-150">
+        {topics.map((t) => (
+          <li key={t} className="flex items-center justify-between gap-4 py-3">
+            <span className="text-sm text-ink-700">{prefs.topics[t]}</span>
+            <Switch
+              checked={prefs.preferences[channel][t]}
+              label={`${channel}: ${prefs.topics[t]}`}
+              onCheckedChange={(on) => toggle(channel, t, on)}
+            />
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
+const pwSchema = z.object({
+  currentPassword: z.string().min(1, 'Enter your current password'),
+  newPassword: passwordSchema,
+  confirmPassword: z.string().min(1, 'Confirm your new password'),
+}).superRefine(matchPasswords<{ newPassword: string; confirmPassword: string }>('newPassword'))
+
+function SecurityCard({ p }: { p: Profile }) {
   const [confirmOut, setConfirmOut] = useState(false)
   const { signOut, pending } = useSignOut()
   const { register, handleSubmit, control, reset, setError, formState: { errors, isSubmitting } } = useForm<z.infer<typeof pwSchema>>({
-    resolver: zodResolver(pwSchema), defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
+    resolver: zodResolver(pwSchema),
+    defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
   })
   const newPw = useWatch({ control, name: 'newPassword' })
+
   return (
-    <div className="grid max-w-3xl gap-6">
-      <Card className="p-5 sm:p-6">
-        <h2 className="font-semibold">Change password</h2>
-        {profile.data?.security.passwordLastUpdated && <p className="mt-1 text-sm text-ink-500">Last changed {formatDate(profile.data.security.passwordLastUpdated)}. Changing it signs you out on other devices.</p>}
-        <form noValidate className="mt-5 space-y-5" onSubmit={handleSubmit(async (v) => {
+    <Card className="p-5 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-ink-900">Security</h2>
+          <p className="mt-0.5 text-xs text-ink-500">
+            Password {p.security.passwordLastUpdated ? `· Last updated ${formatDate(p.security.passwordLastUpdated)}` : ''}
+          </p>
+        </div>
+        <Button variant="secondary" size="sm" onClick={() => setConfirmOut(true)}>Sign out all devices</Button>
+      </div>
+
+      <form
+        noValidate
+        className="mt-4 space-y-4"
+        onSubmit={handleSubmit(async (v) => {
           try {
             const res = await authApi.changePassword(v)
             if (res.accessToken) replaceToken(res.accessToken, res.expiresIn)
@@ -220,85 +442,29 @@ function SecurityTab() {
             else if (code === 'PASSWORD_UNCHANGED') setError('newPassword', { message: 'Choose a password different from your current one.' })
             else setError('root', { message: errorMessage(err) })
           }
-        })}>
-          {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
-          <PasswordField label="Current password" autoComplete="current-password" required error={errors.currentPassword?.message} {...register('currentPassword')} />
+        })}
+      >
+        {errors.root && <Alert tone="danger">{errors.root.message}</Alert>}
+        <PasswordField label="Current password" autoComplete="current-password" required error={errors.currentPassword?.message} {...register('currentPassword')} />
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <PasswordField label="New password" autoComplete="new-password" required aria-describedby="new-pw-rules" error={errors.newPassword?.message} {...register('newPassword')} />
             <PasswordChecklist value={newPw} id="new-pw-rules" />
           </div>
           <PasswordField label="Confirm new password" autoComplete="new-password" required error={errors.confirmPassword?.message} {...register('confirmPassword')} />
-          <Button type="submit" loading={isSubmitting}>Update password</Button>
-        </form>
-      </Card>
-      <Card className="flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
-        <div>
-          <h2 className="font-semibold">Sign out everywhere</h2>
-          <p className="text-sm text-ink-500">Ends every PaySplit session on all your devices, including this one.</p>
         </div>
-        <Button variant="secondary" onClick={() => setConfirmOut(true)}>Sign out all devices</Button>
-      </Card>
-      <ConfirmDialog open={confirmOut} onOpenChange={setConfirmOut} title="Sign out of all devices?" confirmLabel="Sign out" loading={pending} onConfirm={signOut} />
-    </div>
-  )
-}
+        <Button variant="outlineBrand" type="submit" size="sm" loading={isSubmitting}>Change password</Button>
+      </form>
 
-// ---------- Notification preferences ----------
-const CHANNELS: { key: Channel; label: string }[] = [{ key: 'email', label: 'Email' }, { key: 'push', label: 'Push' }, { key: 'sms', label: 'SMS' }]
-
-function NotificationsTab() {
-  const q = usePreferences()
-  const qc = useQueryClient()
-  if (q.isPending) return <Card><LoadingBlock /></Card>
-  if (q.isError) return <Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card>
-  const prefs = q.data
-
-  async function toggle(channel: Channel, topic: Topic, on: boolean) {
-    const prev = qc.getQueryData<NotificationPreferences>(qk.prefs)
-    // Optimistic: flip immediately, roll back on failure.
-    qc.setQueryData<NotificationPreferences>(qk.prefs, (d) => d && ({ ...d, preferences: { ...d.preferences, [channel]: { ...d.preferences[channel], [topic]: on } } }))
-    try {
-      await accountApi.updatePreferences({ [channel]: { [topic]: on } })
-    } catch (err) {
-      qc.setQueryData(qk.prefs, prev)
-      toast.error(errorMessage(err))
-    }
-  }
-
-  const topics = Object.keys(prefs.topics) as Topic[]
-  return (
-    <Card className="max-w-3xl overflow-hidden">
-      <div className="p-5 sm:p-6">
-        <h2 className="font-semibold">Notification preferences</h2>
-        <p className="mt-1 text-sm text-ink-500">In-app notifications are always on. Today we deliver by email; push and SMS choices are saved for when they launch.</p>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <caption className="sr-only">Notification channels per topic</caption>
-          <thead className="border-y border-ink-200 bg-ink-50 text-xs font-medium tracking-wide text-ink-500 uppercase">
-            <tr>
-              <th scope="col" className="px-5 py-3 text-left">Topic</th>
-              {CHANNELS.map((c) => (
-                <th key={c.key} scope="col" className="px-3 py-3">
-                  {c.label}{!prefs.deliveredChannels.includes(c.key) && <span className="block text-[10px] font-normal normal-case">coming soon</span>}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-ink-200">
-            {topics.map((t) => (
-              <tr key={t}>
-                <th scope="row" className="px-5 py-4 text-left font-normal text-ink-700">{prefs.topics[t]}</th>
-                {CHANNELS.map((c) => (
-                  <td key={c.key} className="px-3 py-4 text-center">
-                    <Switch checked={prefs.preferences[c.key][t]} label={`${c.label}: ${prefs.topics[t]}`} onCheckedChange={(on) => toggle(c.key, t, on)} />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ConfirmDialog
+        open={confirmOut}
+        onOpenChange={setConfirmOut}
+        title="Sign out of all devices?"
+        confirmLabel="Sign out"
+        tone="primary"
+        loading={pending}
+        onConfirm={signOut}
+      />
     </Card>
   )
 }

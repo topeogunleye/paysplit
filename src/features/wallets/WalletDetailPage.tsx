@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ArrowLeft, ArrowUpRight, Pencil, Trash2 } from 'lucide-react'
+import { ArrowDownLeft, ArrowLeft, ArrowUpRight, ChevronRight, Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { errorMessage, isApiError } from '@/api/client'
 import { useDashboard, useDeleteWallet, useMoveFromWallet, useWallet, useWalletTx } from '@/api/hooks'
-import type { WalletDetail } from '@/api/types'
+import type { Transaction, WalletDetail } from '@/api/types'
+import { Badge, StatusBadge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Card, CardHeader } from '@/components/ui/Card'
+import { Card, KpiCard } from '@/components/ui/Card'
 import { ConfirmDialog, Dialog } from '@/components/ui/Dialog'
 import { Money } from '@/components/ui/Money'
 import { MoneyField } from '@/components/ui/MoneyField'
@@ -15,15 +16,22 @@ import { Pagination } from '@/components/ui/Pagination'
 import { Progress } from '@/components/ui/Progress'
 import { Segmented } from '@/components/ui/Segmented'
 import { Alert, EmptyState, ErrorState, LoadingBlock } from '@/components/ui/States'
-import { formatMoney, groupDigits, koboToInput, parseNairaToKobo } from '@/lib/money'
 import { LinkedRuleCard } from '@/features/rules/LinkedRuleCard'
-import { TxList } from '@/features/transactions/TxList'
+import { TransactionReceiptModal } from '@/features/transactions/TransactionReceiptModal'
+import { TX_TYPE_LABEL } from '@/features/transactions/labels'
+import { cn } from '@/lib/cn'
+import { formatMoney, groupDigits, koboToInput, parseNairaToKobo } from '@/lib/money'
+import { formatDateTime as fmtDateTime } from '@/lib/format'
 import { WalletFormDialog } from './WalletFormDialog'
 
 export default function WalletDetailPage() {
   const { id = '' } = useParams()
   const q = useWallet(id)
-  const back = <Link to="/wallets" className="mb-3 inline-flex items-center gap-1 text-sm font-medium text-ink-600 hover:text-ink-900"><ArrowLeft className="size-4" aria-hidden /> Wallets</Link>
+  const back = (
+    <Link to="/destinations?tab=wallets" className="mb-2 inline-flex items-center gap-1.5 text-sm font-medium text-ink-600 hover:text-ink-900">
+      <ArrowLeft className="size-4" aria-hidden /> Destinations
+    </Link>
+  )
   if (q.isPending) return <><PageHeader title="Wallet" back={back} /><Card><LoadingBlock /></Card></>
   if (q.isError) return <><PageHeader title="Wallet" back={back} /><Card><ErrorState error={q.error} onRetry={() => q.refetch()} /></Card></>
   return <Detail w={q.data} back={back} />
@@ -38,39 +46,69 @@ function Detail({ w, back }: { w: WalletDetail; back: React.ReactNode }) {
 
   return (
     <>
-      <PageHeader title={w.name} description={w.category.name} back={back}
-        actions={<>
-          <Button variant="secondary" onClick={() => setEdit(true)}><Pencil className="size-4" aria-hidden /> Edit</Button>
-          <Button variant="secondary" onClick={() => setDel(true)} aria-label="Delete wallet"><Trash2 className="size-4" aria-hidden /></Button>
-        </>} />
+      <PageHeader
+        title={w.name}
+        breadcrumbs={[{ label: 'Dashboard', to: '/' }, { label: 'Destinations', to: '/destinations?tab=wallets' }, { label: w.name }]}
+        back={back}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setEdit(true)}>
+              <Pencil className="size-4" aria-hidden /> Edit Wallet
+            </Button>
+            <Button onClick={() => setMove(true)} disabled={!verified || w.stats.availableBalance <= 0}>
+              <RefreshCw className="size-4" aria-hidden /> Move
+            </Button>
+            <Button variant="secondary" onClick={() => setDel(true)} aria-label="Delete wallet">
+              <Trash2 className="size-4 text-danger-600" aria-hidden />
+            </Button>
+          </div>
+        }
+      />
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <div className="space-y-6">
-          <Card className="overflow-hidden">
-            <div className="h-1.5" style={{ background: w.accentHex }} aria-hidden />
-            <div className="p-5">
-              <p className="text-sm text-ink-600">Available balance</p>
-              <p className="mt-1 text-3xl font-semibold"><Money kobo={w.stats.availableBalance} currency={w.currency} /></p>
-              {w.targetAmount != null && (
-                <div className="mt-4 max-w-md">
-                  <div className="mb-1 flex justify-between text-sm"><span className="text-ink-600">{w.progressPercent ?? 0}% of <Money kobo={w.targetAmount} /></span>
-                    <span className="text-ink-500"><Money kobo={Math.max(w.targetAmount - w.balance, 0)} /> to go</span></div>
-                  <Progress value={w.progressPercent ?? 0} label="Progress towards target" color={w.accentHex} />
-                </div>
-              )}
-              <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-ink-200 pt-4 text-sm">
-                <div><dt className="text-ink-500">Total allocated</dt><dd className="font-semibold"><Money kobo={w.stats.totalAllocated} /></dd></div>
-                <div><dt className="text-ink-500">Moved back to salary</dt><dd className="font-semibold"><Money kobo={w.stats.totalMovedBack} /></dd></div>
-              </dl>
-              <Button className="mt-5" onClick={() => setMove(true)} disabled={!verified || w.stats.availableBalance <= 0}>
-                <ArrowUpRight className="size-4" aria-hidden /> Move to salary account
-              </Button>
-              {!verified && dash.data && <p className="mt-2 text-xs text-ink-500">Available after identity verification.</p>}
-            </div>
-          </Card>
-          <WalletTransactions id={w.id} />
+      {!verified && dash.data && (
+        <Alert tone="info" className="mb-6">Moving funds back to your salary account unlocks after identity verification.</Alert>
+      )}
+
+      {/* 4 Figma KPI Cards */}
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard
+          label="Available Balance"
+          value={<Money kobo={w.stats.availableBalance} currency={w.currency} />}
+          sub="Available in wallet"
+        />
+        <KpiCard
+          label="Total Allocated"
+          value={<Money kobo={w.stats.totalAllocated} currency={w.currency} />}
+          sub="Cumulative salary split"
+        />
+        <KpiCard
+          label="Total Moved back"
+          value={<Money kobo={w.stats.totalMovedBack} currency={w.currency} />}
+          sub="Transferred to main salary"
+        />
+        <div className="bg-kpi-tint flex flex-col justify-between rounded-2xl border border-[#ebf3fc] p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium text-ink-700">Goal Progress Target</span>
+            <span className="text-xs font-semibold text-ink-900 tabular">{w.progressPercent ?? 0}%</span>
+          </div>
+          <div className="mt-4">
+            <p className="text-xs text-ink-500">
+              {w.targetAmount != null ? <>Target: <strong className="text-ink-900"><Money kobo={w.targetAmount} /></strong></> : 'No target set'}
+            </p>
+            <Progress value={w.progressPercent ?? 0} label="Goal progress" className="mt-2" color={w.accentHex} showThumb={w.targetAmount != null} />
+          </div>
         </div>
-        <LinkedRuleCard rule={w.linkedRule} destinationType="wallet" destinationId={w.id} destinationName={w.name} />
+      </div>
+
+      <div className="space-y-6">
+        <LinkedRuleCard
+          layout="horizontal"
+          rule={w.linkedRule}
+          destinationType="wallet"
+          destinationId={w.id}
+          destinationName={w.name}
+        />
+        <WalletTransactions id={w.id} />
       </div>
 
       <WalletFormDialog open={edit} onOpenChange={setEdit} wallet={w} />
@@ -83,17 +121,90 @@ function Detail({ w, back }: { w: WalletDetail; back: React.ReactNode }) {
 function WalletTransactions({ id }: { id: string }) {
   const [filter, setFilter] = useState<'all' | 'allocated' | 'moved'>('all')
   const [page, setPage] = useState(1)
+  const [selectedTx, setSelectedTx] = useState<Transaction | null>(null)
   const q = useWalletTx(id, { filter, page, limit: 10 })
+
   return (
     <Card>
-      <CardHeader title="Transactions" action={<Segmented label="Filter wallet transactions" value={filter} onChange={(v) => { setFilter(v); setPage(1) }}
-        options={[{ value: 'all', label: 'All' }, { value: 'allocated', label: 'Allocated' }, { value: 'moved', label: 'Moved' }]} />} />
-      <div className="mt-3">
-        {q.isPending ? <LoadingBlock label="Loading transactions" />
-          : q.isError ? <ErrorState compact error={q.error} onRetry={() => q.refetch()} />
-          : q.data.data.length === 0 ? <EmptyState title="No transactions yet" description="Splits into this wallet will show here." />
-          : <><TxList items={q.data.data} signed="wallet" /><Pagination page={page} pages={q.data.pagination.pages} total={q.data.pagination.total} onPage={setPage} /></>}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5">
+        <h2 className="text-base font-semibold text-ink-900">Wallet Transaction History</h2>
+        <Segmented
+          label="Filter wallet transactions"
+          value={filter}
+          onChange={(v) => { setFilter(v); setPage(1) }}
+          options={[
+            { value: 'all', label: 'All' },
+            { value: 'allocated', label: 'Allocated' },
+            { value: 'moved', label: 'Moved' },
+          ]}
+        />
       </div>
+
+      <div className="mt-4">
+        {q.isPending ? (
+          <LoadingBlock label="Loading transactions" />
+        ) : q.isError ? (
+          <ErrorState compact error={q.error} onRetry={() => q.refetch()} />
+        ) : q.data.data.length === 0 ? (
+          <EmptyState title="No transactions yet" description="Splits into this wallet will show here." />
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="border-y border-ink-150 bg-[#fbfbfb] text-xs font-medium text-ink-500">
+                  <tr>
+                    <th className="px-5 py-3 font-medium">Reference</th>
+                    <th className="px-3 py-3 font-medium">Destination</th>
+                    <th className="px-3 py-3 font-medium">Category</th>
+                    <th className="px-3 py-3 font-medium">Date</th>
+                    <th className="px-3 py-3 font-medium">Status</th>
+                    <th className="px-3 py-3 text-right font-medium">Amount</th>
+                    <th className="w-10 pr-4" aria-label="Details" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-ink-150">
+                  {q.data.data.map((t) => {
+                    const amount = t.direction === 'in' ? t.amount : -t.amount
+                    const incoming = amount > 0
+                    return (
+                      <tr key={t.id} className="cursor-pointer hover:bg-ink-50" onClick={() => setSelectedTx(t)}>
+                        <td className="px-5 py-3.5 font-mono text-xs whitespace-nowrap text-ink-700">{t.reference}</td>
+                        <td className="px-3 py-3.5">
+                          <div className="flex items-center gap-2">
+                            <span className={cn('grid size-7 shrink-0 place-items-center rounded-full', incoming ? 'bg-success-50 text-success-700' : 'bg-brand-50 text-[#33a7f5]')} aria-hidden>
+                              {incoming ? <ArrowDownLeft className="size-3.5" /> : <ArrowUpRight className="size-3.5" />}
+                            </span>
+                            <span className="max-w-[200px] truncate font-medium text-ink-900">{t.title}</span>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3.5"><Badge>{TX_TYPE_LABEL[t.type] ?? t.type}</Badge></td>
+                        <td className="px-3 py-3.5 text-xs whitespace-nowrap text-ink-500">{fmtDateTime(t.createdAt)}</td>
+                        <td className="px-3 py-3.5"><StatusBadge status={t.status} /></td>
+                        <td className={cn('px-3 py-3.5 text-right font-semibold tabular', incoming ? 'text-success-700' : 'text-[#33a7f5]')}>
+                          <Money kobo={amount} currency={t.currency} signed />
+                        </td>
+                        <td className="pr-4 text-right text-ink-400">
+                          <ChevronRight className="ml-auto size-4" aria-hidden />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <Pagination
+              page={page}
+              pages={q.data.pagination.pages}
+              total={q.data.pagination.total}
+              shown={q.data.data.length}
+              onPage={setPage}
+              label="activity entries"
+            />
+          </>
+        )}
+      </div>
+
+      <TransactionReceiptModal transactionId={selectedTx?.id} onClose={() => setSelectedTx(null)} />
     </Card>
   )
 }
@@ -120,9 +231,19 @@ function MoveDialog({ open, onOpenChange, w }: { open: boolean; onOpenChange: (o
     }
   }
   return (
-    <Dialog open={open} onOpenChange={onOpenChange} title="Move to salary account" size="sm"
+    <Dialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Move to salary account"
+      size="sm"
       description={`From ${w.name}. Available: ${formatMoney(max)}`}
-      footer={<><Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button><Button type="submit" form="move-form" loading={move.isPending}>Move money</Button></>}>
+      footer={
+        <>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="submit" form="move-form" loading={move.isPending}>Move money</Button>
+        </>
+      }
+    >
       <form id="move-form" noValidate onSubmit={submit} className="space-y-3">
         <MoneyField label="Amount" value={amount} onChange={setAmount} error={error} autoFocus />
         <Button variant="link" onClick={() => setAmount(groupDigits(koboToInput(max)))}>Move everything ({formatMoney(max)})</Button>
@@ -136,17 +257,26 @@ function DeleteWallet({ open, onOpenChange, w }: { open: boolean; onOpenChange: 
   const navigate = useNavigate()
   const notEmpty = w.balance > 0
   return (
-    <ConfirmDialog open={open} onOpenChange={onOpenChange} title={`Delete ${w.name}?`}
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`Delete ${w.name}?`}
       description={w.linkedRule ? 'Its split rule will be deleted too. This can’t be undone.' : 'This can’t be undone.'}
-      confirmLabel="Delete wallet" loading={del.isPending}
+      confirmLabel="Delete wallet"
+      loading={del.isPending}
       onConfirm={() => {
         if (notEmpty) return
         del.mutate(w.id, {
-          onSuccess: () => { toast.success('Wallet deleted'); navigate('/wallets', { replace: true }) },
+          onSuccess: () => { toast.success('Wallet deleted'); navigate('/destinations?tab=wallets', { replace: true }) },
           onError: (e) => toast.error(isApiError(e) && e.code === 'WALLET_NOT_EMPTY' ? 'Move the money out of this wallet before deleting it.' : errorMessage(e)),
         })
-      }}>
-      {notEmpty && <Alert tone="warn" title="This wallet still has money">Move {formatMoney(w.balance)} to your salary account first, then delete it.</Alert>}
+      }}
+    >
+      {notEmpty && (
+        <Alert tone="warn" title="This wallet still has money">
+          Move {formatMoney(w.balance)} to your salary account first, then delete it.
+        </Alert>
+      )}
     </ConfirmDialog>
   )
 }
