@@ -1,7 +1,7 @@
 import { endSession, getToken } from '@/auth/session'
 
 export const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL ?? 'https://paysplit-be-dev-14573850302.europe-west1.run.app/api/v1'
+  import.meta.env.VITE_API_BASE_URL ?? 'https://paysplit-api-mocha.vercel.app/api/v1'
 ).replace(/\/$/, '')
 
 const TIMEOUT_MS = 20_000
