@@ -2,7 +2,7 @@
 
 PaySplit automatically routes an incoming salary into savings wallets and transfers to the people you support, using rules you define. This repository is the **web app**: a React single-page app built to match the PaySplit Figma designs against the provided PaySplit API (OpenAPI + hosted sandbox).
 
-> Live demo: [https://paysplit-web.vercel.app](https://paysplit-web.vercel.app) · API: `https://paysplit-api-mocha.vercel.app/docs`
+> Live demo: [https://paysplit-web.vercel.app](https://paysplit-web.vercel.app) · API: `https://paysplit-be-dev-14573850302.europe-west1.run.app/docs`
 > Demo video: [`demo/paysplit-demo.mp4`](demo/paysplit-demo.mp4) (3:22, captioned walkthrough; narration script in [`docs/DEMO-SCRIPT.md`](docs/DEMO-SCRIPT.md))
 > Tool choices: [`docs/TOOL-CHOICES.md`](docs/TOOL-CHOICES.md) (frameworks, state, styling, accessibility, testing, hosting)
 
